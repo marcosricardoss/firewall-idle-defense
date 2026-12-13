@@ -1,0 +1,18 @@
+# Release archives
+/firewall-*.zip
+
+# Local development
+*.log
+.env
+.env.*
+!.env.example
+.venv/
+
+# Editor and OS files
+.idea/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+*.swp
+.DS_Store
+Thumbs.db

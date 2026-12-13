@@ -1,0 +1,96 @@
+# FIREWALL — Idle Cyber Defense (V1.1.1)
+
+An offline-first, single-page HTML5 idle defense game for mobile and desktop. No server, accounts, paid services, or remote assets required.
+
+## Run locally
+
+A static HTTP server is recommended. From this directory:
+
+```bash
+python -m http.server 8000
+```
+
+Open http://localhost:8000. You can also open index.html directly for the basic game, but PWA service workers need HTTPS or localhost.
+
+## Build and publish on itch.io
+
+Run `python3 scripts/package.py v1.1.1` with Python 3 and Node.js installed.
+The resulting `firewall-v1.1.1-itchio.zip` contains only the six game files,
+with `index.html` at the root. Omitting the tag uses the version in the HTML.
+The script checks JavaScript syntax and sets the badge and a content-based
+service worker cache key inside the ZIP. Source files stay unchanged.
+
+### One-time setup
+
+1. Create the game on itch.io as an HTML project. Keep it in draft until tested.
+2. In GitHub, open **Settings → Secrets and variables → Actions**.
+   Add the repository secret `BUTLER_API_KEY` from [itch.io API keys](https://itch.io/user/settings/api-keys).
+   Add repository variables `ITCH_USERNAME` and `ITCH_GAME`. For
+   `https://example.itch.io/firewall-idle-defense`, use `example` and
+   `firewall-idle-defense`, respectively.
+3. After the first upload, edit the game on itch.io and mark the `html5`
+   upload as playable in the browser. Enable mobile support and test the embed.
+   [Butler upload guide](https://itch.io/docs/butler/pushing.html)
+
+### GitHub Actions
+
+- Push to `develop` to validate the game.
+- Push to `main` to validate and store a downloadable ZIP in the workflow run.
+- Push a new `vX.Y.Z` tag to upload the ZIP to itch.io and create a GitHub
+  Release with generated notes and the same ZIP.
+- To redeploy an existing tag containing the build script, select **Actions →
+  FIREWALL → Run workflow** on the default branch and enter the tag. This
+  updates the live HTML5 channel and replaces the matching release ZIP.
+  Existing release notes are preserved.
+
+For example, after merging the workflow and game changes, tag the intended commit:
+
+```bash
+git tag v1.1.1
+git push origin v1.1.1
+```
+
+## Publish with GitHub Pages
+
+Create a public repository (for example `firewall-idle-defense`) and upload all files in this directory to its root. Under **Settings > Pages**, choose **Deploy from a branch**, your default branch, and `/(root)`. Give Pages time to deploy and verify the published URL.
+
+## Controls / features
+
+- Automatic attacks, waves, enemies, bosses, drones and activated skills
+- Temporary upgrades bought with Bytes during each run
+- Permanent DC workshop, RP research, seven infrastructure tiers
+- Offline resource generation based on wall-clock elapsed time
+- Save & Exit, export/import save, daily missions, achievements
+- Synthesized sound optional; all data stored on the player's device
+
+## Roadmap
+
+Planned work after V1.1.1, in priority order:
+
+- [ ] Playtest early and late waves to tune enemy difficulty, rewards, and upgrade costs.
+- [ ] Verify all 14 Workshop upgrades take effect in the next battle without changing temporary prices.
+- [ ] Import V1.0.5 saves and check that progress and legacy bonuses survive a reload.
+- [ ] Test combat controls and upgrade scrolling on small phone screens.
+- [ ] Update release instructions, build the itch.io ZIP, and test the embedded game and offline play.
+
+## Important caveats
+
+This is an independent V1.0 standalone implementation of the chat prototype, not an automated extraction of the chat's V0.9 source. It retains the core gameplay and subsystems but requires real playtesting and balancing. Save migration from earlier versions works only if the browser origin shares the original storage key. Offline gains and daily missions trust the player's system clock. No centralized save synchronization or anti-cheat. Game progress may be lost if site storage is cleared, so export the save periodically.
+
+## License
+
+All rights reserved pending selection of an open-source or commercial license by the game author. Do not imply third-party assets or brands endorse this project.
+
+## V1.0.5
+Fixed combat layout with independently scrollable upgrade list; redesigned first-tier CPU. Save key and game rules unchanged.
+
+## V1.0.5
+- Matching CPU artwork on home and combat.
+- Brighter dashed attack range, unchanged radius.
+
+V1.0.5: bilingual contextual item help for purchases and research.
+
+V1.0.5 revision: aligned contextual help and purchase buttons.
+
+## V1.1.0
+Shared workshop upgrades in Attack, Security and System. Legacy bonuses retained; new permanent levels apply to next battle. Temporary prices remain independent. Multithreading grants one target per five permanent levels.

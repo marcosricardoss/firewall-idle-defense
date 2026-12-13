@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "FIREWALL — Jogar no Chrome",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://127.0.0.1:8000/",
+            "webRoot": "${workspaceFolder}",
+            "preLaunchTask": "FIREWALL — Servidor local"
+        }
+    ]
+}

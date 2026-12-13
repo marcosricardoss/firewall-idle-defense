@@ -1,0 +1,77 @@
+name: FIREWALL
+
+on:
+  push:
+    branches: [develop, main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (v1.1.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release tag
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      - name: Validate JavaScript and package game
+        run: python3 scripts/package.py ${TAG:+"$TAG"}
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/develop' || github.event_name == 'workflow_dispatch'
+        with:
+          name: firewall-html5
+          path: firewall-v*-itchio.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency: itch-html5
+    permissions:
+      contents: write
+    env:
+      ITCH_USERNAME: ${{ vars.ITCH_USERNAME }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firewall-html5
+      - name: Install Butler
+        run: |
+          : "${ITCH_USERNAME:?Set ITCH_USERNAME}" "${ITCH_GAME:?Set ITCH_GAME}"
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -q butler.zip -d client
+          chmod +x client/butler
+          client/butler version
+      - name: Upload browser build
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          : "${BUTLER_API_KEY:?Set BUTLER_API_KEY}"
+          client/butler push "firewall-$TAG-itchio.zip" "$ITCH_USERNAME/$ITCH_GAME:html5" --userversion "${TAG#v}"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "firewall-$TAG-itchio.zip" --clobber
+          else
+            gh release create "$TAG" "firewall-$TAG-itchio.zip" --verify-tag --generate-notes --title "FIREWALL $TAG"
+          fi
