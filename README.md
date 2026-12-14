@@ -12,6 +12,27 @@ python -m http.server 8000
 
 Open http://localhost:8000. You can also open index.html directly for the basic game, but PWA service workers need HTTPS or localhost.
 
+## Android with Capacitor
+
+Use Node.js 22+, JDK 21 and Android SDK Platform 36. Set ANDROID_HOME
+to your SDK directory or configure it in Android Studio.
+
+```bash
+npm ci
+npm run android:open
+```
+
+Select a device or emulator (Android 7.0 or newer) and click Run.
+After editing the game, run `npm run android:sync` before running it again.
+Edit the root game files directly. The generated `www/` directory is
+replaced on each build. The app bundles the game for offline play and
+keeps its saves separate from browser saves.
+
+Run `npm run android:debug` on Linux or macOS to generate
+`android/app/build/outputs/apk/debug/app-debug.apk`. Alternatively, once
+the workflow is on the default branch, select **Actions → Android debug APK
+→ Run workflow** and download the artifact from the completed run.
+
 ## Build and publish on itch.io
 
 Run `python3 scripts/package.py v1.2.1` with Python 3 and Node.js installed.
