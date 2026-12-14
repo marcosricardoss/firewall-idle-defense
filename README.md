@@ -1,4 +1,4 @@
-# FIREWALL — Idle Cyber Defense (V1.2.1)
+# FIREWALL — Idle Cyber Defense (V1.2.2)
 
 An offline-first, single-page HTML5 idle defense game for mobile and desktop. No server, accounts, paid services, or remote assets required.
 
@@ -35,8 +35,8 @@ the workflow is on the default branch, select **Actions → Android debug APK
 
 ## Build and publish on itch.io
 
-Run `python3 scripts/package.py v1.2.1` with Python 3 and Node.js installed.
-The resulting `firewall-v1.2.1-itchio.zip` contains only the six game files,
+Run `python3 scripts/package.py v1.2.2` with Python 3 and Node.js installed.
+The resulting `firewall-v1.2.2-itchio.zip` contains only the six game files,
 with `index.html` at the root. Omitting the tag uses the version in the HTML.
 The script checks JavaScript syntax and sets the badge and a content-based
 service worker cache key inside the ZIP. Source files stay unchanged.
@@ -67,8 +67,8 @@ service worker cache key inside the ZIP. Source files stay unchanged.
 For example, after merging the workflow and game changes, tag the intended commit:
 
 ```bash
-git tag v1.2.1
-git push origin v1.2.1
+git tag v1.2.2
+git push origin v1.2.2
 ```
 
 ## Publish with GitHub Pages
@@ -86,7 +86,7 @@ Create a public repository (for example `firewall-idle-defense`) and upload all 
 
 ## Roadmap
 
-Planned work after V1.2.1, in priority order:
+Planned work after V1.2.2, in priority order:
 
 - [ ] Playtest early and late waves to tune enemy difficulty, rewards, and upgrade costs.
 - [ ] Verify all 14 Workshop upgrades take effect in the next battle without changing temporary prices.
@@ -125,3 +125,7 @@ Shared workshop upgrades in Attack, Security and System. Legacy bonuses retained
 ## V1.2.1
 - Combat now uses the same tier icons as the infrastructure previews.
 - In-game dialogs in English and Portuguese confirm changes to saved progress and the end of a run. Combat pauses while the confirmation is open.
+
+## V1.2.2
+- Enemies now enter from outside the visible battlefield and move toward the CPU. Spawn positions account for screen size and camera zoom.
+- The game now supports Android through Capacitor. A manual GitHub Actions workflow builds a debug APK.
