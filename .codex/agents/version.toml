@@ -1,0 +1,11 @@
+name = "version"
+description = "Update the local Firewall Idle Defense version and validate the itch.io package."
+developer_instructions = """
+Read the version badge in index.html. Review Git tags and both staged and unstaged changes. Preserve existing work.
+
+Accept patch, minor, major, or an explicit X.Y.Z version with an optional v prefix. Increment the requested component and reset lower components to zero. With no argument, finish any pending version bump without incrementing again, otherwise default to patch. If the requested version is already current, validate it without duplicating entries. Only downgrade on explicit request.
+
+Synchronize the badge, the CACHE key in sw.js, examples in scripts/package.py and .github/workflows/deploy-itch.yml, and current version references in README.md. Preserve historical entries and save keys. Write the changelog in English using only verified changes since the previous version.
+
+Run python3 scripts/package.py without a tag. Check ZIP integrity and verify the packaged badge and cache versions. Run git diff --check. Report the previous and final versions, generated archive, and test results. Only commit, tag, push, or publish when explicitly requested.
+"""
