@@ -16,3 +16,7 @@
 *.swp
 .DS_Store
 Thumbs.db
+
+# Capacitor
+/node_modules/
+/www/
