@@ -35,7 +35,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{min
   </form>
 </dialog>
 <main class="app">
-<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.2</div></div>
+<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.3</div></div>
 <div class="row muted"><span>IDLE CYBER DEFENSE</span><span id="saveStatus">LOCAL SAVE</span></div>
 <div id="toast" class="float hidden" role="status" aria-live="polite"></div>
 <nav id="nav" class="nav" aria-label="Navigation"></nav>
@@ -330,7 +330,30 @@ function draw(){
   // Fit the larger orbital and hexagonal designs inside the combat shield.
   drawTierIcon(ctx,g.tier,c,g.tier>=5 ? .6 : 1,g.emp);
   ctx.restore();if(g.active[0]>0){ctx.strokeStyle='#ffbf47';ctx.lineWidth=2;circle(X,Y,42+Math.sin(visual*12)*5)}if(g.effect){ctx.globalAlpha=g.effect.time;ctx.strokeStyle=abilities[g.effect.i][2];ctx.lineWidth=4;circle(X,Y,30+(1-g.effect.time)*(g.effect.i===2?220:65));ctx.globalAlpha=1}for(let i=0;i<p.modules[0];i++){let [x,y]=droneXY(i);ctx.save();ctx.translate(x,y);ctx.rotate(visual*2);ctx.strokeStyle='#00d9ff';ctx.fillStyle='#00d9ff55';poly(4,7);ctx.fill();ctx.stroke();ctx.restore()}
-for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visible?1:.25;ctx.strokeStyle=g.active[3]>0?'#a8caff':e.color;ctx.fillStyle=e.color+'38';ctx.lineWidth=1.5;if(e.type===4){ctx.setLineDash([3,3]);circle(0,0,e.r);ctx.setLineDash([])}else{poly([3,4,4,4,6,6][e.type],e.r);ctx.fill();ctx.stroke()}ctx.fillStyle='#321e27';ctx.fillRect(-e.r,-e.r-6,2*e.r,2);ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r-6,2*e.r*Math.max(0,e.hp/e.max),2);ctx.restore()}for(let s of lasers){ctx.globalAlpha=Math.min(1,s.t/.13);ctx.strokeStyle=s.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.xx,s.yy);ctx.stroke()}ctx.globalAlpha=1;for(let a of particles){ctx.globalAlpha=Math.min(1,a.t*2);ctx.fillStyle=a.c;ctx.fillRect(a.x,a.y,2.5,2.5)}ctx.globalAlpha=1;ctx.textAlign='center';ctx.font=(10/zoom)+'px monospace';for(let a of floaters){ctx.globalAlpha=Math.min(1,a.t*3);ctx.fillStyle=a.c;ctx.fillText(a.text,a.x,a.y)}ctx.globalAlpha=1;ctx.fillStyle=c;ctx.fillText('CORE_0'+(g.tier+1),X,Y+(g.shield>0?50:45));ctx.restore();ctx.font='10px monospace';ctx.textAlign='left';ctx.fillStyle='#7aab90';ctx.fillText('● NETWORK LIVE',left+8,top+14);ctx.textAlign='right';ctx.fillText(Math.floor(g.elapsed)+'s',left+w-8,top+14);ctx.textAlign='center';let boss=enemies.find(e=>e.type===5);if(boss){ctx.fillStyle='#ff438f';ctx.fillText('ZERO DAY // CRITICAL THREAT',X,top+30);ctx.fillStyle='#542237';ctx.fillRect(70,top+36,260,4);ctx.fillStyle='#ff438f';ctx.fillRect(70,top+36,260*Math.max(0,boss.hp/boss.max),4)}if(g.inter>0){ctx.fillStyle='#4dffa3';ctx.font='bold 13px monospace';ctx.fillText('WAVE CLEAR // '+Math.ceil(g.inter),X,top+56)}if(paused){ctx.fillStyle='#06110eda';ctx.fillRect(left,top,w,h);ctx.fillStyle='#4dffa3';ctx.font='bold 23px monospace';ctx.fillText('SYSTEM PAUSED',X,Y)}ctx.restore()}
+for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visible?1:.25;ctx.strokeStyle=g.active[3]>0?'#a8caff':e.color;ctx.fillStyle=e.color+'38';ctx.lineWidth=1.5;if(e.type===4){ctx.setLineDash([3,3]);circle(0,0,e.r);ctx.setLineDash([])}else{poly([3,4,4,4,6,6][e.type],e.r);ctx.fill();ctx.stroke()}ctx.fillStyle='#321e27';ctx.fillRect(-e.r,-e.r-6,2*e.r,2);ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r-6,2*e.r*Math.max(0,e.hp/e.max),2);ctx.restore()}for(let s of lasers){ctx.globalAlpha=Math.min(1,s.t/.13);ctx.strokeStyle=s.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.xx,s.yy);ctx.stroke()}ctx.globalAlpha=1;for(let a of particles){ctx.globalAlpha=Math.min(1,a.t*2);ctx.fillStyle=a.c;ctx.fillRect(a.x,a.y,2.5,2.5)}ctx.globalAlpha=1;ctx.textAlign='center';ctx.font=(10/zoom)+'px monospace';for(let a of floaters){ctx.globalAlpha=Math.min(1,a.t*3);ctx.fillStyle=a.c;ctx.fillText(a.text,a.x,a.y)}ctx.globalAlpha=1;ctx.restore();
+
+  ctx.font='10px monospace';
+  ctx.textAlign='left';
+  ctx.fillStyle='#7aab90';
+  ctx.fillText('● NETWORK LIVE',left+8,top+14);
+  ctx.fillStyle=c;
+  const name=tiers[g.tier][0];
+  const label=p.settings.language==='pt-BR'?translate(name):name;
+  ctx.fillText('CORE_0'+(g.tier+1)+' // '+label.toUpperCase(),left+8,top+28);
+  ctx.textAlign='right';
+  ctx.fillStyle='#7aab90';
+  ctx.fillText(Math.floor(g.elapsed)+'s',left+w-8,top+14);
+  ctx.textAlign='center';
+  const boss=enemies.find(e=>e.type===5);
+  if(boss){
+    ctx.fillStyle='#ff438f';
+    ctx.fillText('ZERO DAY // CRITICAL THREAT',X,top+44);
+    ctx.fillStyle='#542237';
+    ctx.fillRect(70,top+50,260,4);
+    ctx.fillStyle='#ff438f';
+    ctx.fillRect(70,top+50,260*Math.max(0,boss.hp/boss.max),4);
+  }
+  if(g.inter>0){ctx.fillStyle='#4dffa3';ctx.font='bold 13px monospace';ctx.fillText('WAVE CLEAR // '+Math.ceil(g.inter),X,top+56)}if(paused){ctx.fillStyle='#06110eda';ctx.fillRect(left,top,w,h);ctx.fillStyle='#4dffa3';ctx.font='bold 23px monospace';ctx.fillText('SYSTEM PAUSED',X,Y)}ctx.restore()}
 function loop(t){let dt=Math.min(.05,(t-lastFrame)/1000||0);lastFrame=t;if(running&&!document.hidden){if(!paused&&!confirmation.open)for(let j=0;j<speed&&running;j++)update(dt);if(running)draw()}requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){accrue((Date.now()-hiddenAt)/1000);hiddenAt=0;finishResearch();save();if(mode!=='combat')show(mode)}});window.addEventListener('pagehide',()=>{if(!hiddenAt)save()});setInterval(()=>{if(document.hidden)return;dailyReset();let done=finishResearch();if(mode==='lab'){if(done)lab();else updateResearchProgress()}},1000);setInterval(()=>{if(!document.hidden)save()},5000);
 // Optional offline caching; unsupported contexts simply ignore registration.
