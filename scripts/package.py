@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument("tag", nargs="?", help="Release tag, e.g. v1.2.4")
+parser.add_argument("tag", nargs="?", help="Release tag, e.g. v1.2.5")
 args = parser.parse_args()
 files = {name: (ROOT / name).read_bytes() for name in (
     "index.html", "sw.js", "manifest.webmanifest", "icon.svg",
@@ -26,7 +26,7 @@ if len(badge) != 1:
     raise SystemExit("Expected one version badge")
 tag = args.tag or "v" + badge[0]
 if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
-    parser.error("Expected a release tag like v1.2.4")
+    parser.error("Expected a release tag like v1.2.5")
 html = html.replace(f'class="badge">V{badge[0]}', f'class="badge">V{tag[1:]}')
 files["index.html"] = html.encode()
 digest = hashlib.sha256(b"".join(files.values())).hexdigest()[:12]

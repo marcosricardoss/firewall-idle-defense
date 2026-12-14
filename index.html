@@ -35,7 +35,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{min
   </form>
 </dialog>
 <main class="app">
-<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.4</div></div>
+<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.5</div></div>
 <div class="row muted"><span>IDLE CYBER DEFENSE</span><span id="saveStatus">LOCAL SAVE</span></div>
 <div id="toast" class="float hidden" role="status" aria-live="polite"></div>
 <nav id="nav" class="nav" aria-label="Navigation"></nav>
@@ -337,9 +337,7 @@ for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visibl
   ctx.fillStyle='#7aab90';
   ctx.fillText('● NETWORK LIVE',left+8,top+14);
   ctx.fillStyle=c;
-  const name=tiers[g.tier][0];
-  const label=p.settings.language==='pt-BR'?translate(name):name;
-  ctx.fillText('CORE_0'+(g.tier+1)+' // '+label.toUpperCase(),left+8,top+h-10,w-16);
+  ctx.fillText('CORE_0'+(g.tier+1),left+8,top+h-10,w-16);
   ctx.textAlign='right';
   ctx.fillStyle='#7aab90';
   ctx.fillText(Math.floor(g.elapsed)+'s',left+w-8,top+14);
