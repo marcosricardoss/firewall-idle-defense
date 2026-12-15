@@ -1,4 +1,4 @@
-# FIREWALL — Idle Cyber Defense (V1.2.6)
+# FIREWALL — Idle Cyber Defense (V1.2.7)
 
 An offline-first, single-page HTML5 idle defense game for mobile and desktop. No server, accounts, paid services, or remote assets required.
 
@@ -63,8 +63,8 @@ or `STUDIO_WINDOWS` (executables) using WSL paths such as
 
 ## Build and publish on itch.io
 
-Run `python3 scripts/package.py v1.2.6` with Python 3 and Node.js installed.
-The resulting `firewall-v1.2.6-itchio.zip` contains only the six game files,
+Run `python3 scripts/package.py v1.2.7` with Python 3 and Node.js installed.
+The resulting `firewall-v1.2.7-itchio.zip` includes the game files and assets,
 with `index.html` at the root. Omitting the tag uses the version in the HTML.
 The script checks JavaScript syntax and sets the badge and a content-based
 service worker cache key inside the ZIP. Source files stay unchanged.
@@ -95,8 +95,8 @@ service worker cache key inside the ZIP. Source files stay unchanged.
 For example, after merging the workflow and game changes, tag the intended commit:
 
 ```bash
-git tag v1.2.6
-git push origin v1.2.6
+git tag v1.2.7
+git push origin v1.2.7
 ```
 
 ## Publish with GitHub Pages
@@ -114,7 +114,7 @@ Create a public repository (for example `firewall-idle-defense`) and upload all 
 
 ## Roadmap
 
-Planned work after V1.2.6, in priority order:
+Planned work after V1.2.7, in priority order:
 
 - [ ] Playtest early and late waves to tune enemy difficulty, rewards, and upgrade costs.
 - [ ] Verify all 14 Workshop upgrades take effect in the next battle without changing temporary prices.
@@ -157,6 +157,12 @@ Shared workshop upgrades in Attack, Security and System. Legacy bonuses retained
 ## V1.2.2
 - Enemies now enter from outside the visible battlefield and move toward the CPU. Spawn positions account for screen size and camera zoom.
 - The game now supports Android through Capacitor. A manual GitHub Actions workflow builds a debug APK.
+
+## V1.2.7
+
+- Added looping battle music with a separate on/off switch. Pausing lowers the music to 20% of the selected volume.
+- Added music-reactive core and range animations, glowing circuits, a pulse meter and a dancer with four routines. Players can adjust the intensity or turn the effects off.
+- Included game assets in Android and itch.io builds and added Android development commands to the Makefile.
 
 ## V1.2.6
 
