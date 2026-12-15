@@ -70,12 +70,78 @@ const modules=[['Defense Drones',3,20,3],['Auto Upgrade',5,30,1],['AI Controller
 const offlineUp=[['Background Processing',15,10,'+10 percentage points efficiency'],['Persistent Storage',25,8,'+2h capacity'],['Autonomous Research',20,10,'+20% RP output']];
 const threat=[['Virus','△','#ff4057',1,1,1,8,1],['Worm','ϟ','#ffbf47',2,.55,2.1,7,1.1],['Trojan','◇','#b780ff',3,3,.65,12,2.5],['Botnet','▦','#00d9ff',4,.42,1.25,5,.55],['Rootkit','◎','#a1acbc',6,1.5,1.15,9,2],['Zero Day','⬡','#ff438f',5,8,.5,19,12]];
 const mission=[['Threat Cleanup','kills',100,10,2],['Network Defense','waves',10,15,3],['System Engineer','upgrades',25,10,2],['Critical Response','bosses',2,20,5]];
-const fresh=()=>({schema:1,credits:0,rp:5,best:0,runs:0,kills:0,bosses:0,earned:0,seconds:0,levels:Array(9).fill(0),shared:Array(14).fill(0),research:Array(9).fill(0),speedResearch:0,jobs:[],slots:1,tier:0,unlocked:0,abilities:[true,true,false,false],modules:[0,0,0],strategy:0,offline:[0,0,0],lastSeen:Date.now(),bank:{dc:0,rp:0,seconds:0},offlineDC:0,offlineRP:0,offlineSeconds:0,history:[],run:null,activations:0,autoPurchases:0,ach:{},daily:{date:day(),kills:0,waves:0,upgrades:0,bosses:0,claimed:[]},settings:{language:"en-US",sound:false,volume:.35,particles:true,tutorial:true}});
+const fresh=()=>({schema:1,credits:0,rp:5,best:0,runs:0,kills:0,bosses:0,earned:0,seconds:0,levels:Array(9).fill(0),shared:Array(14).fill(0),research:Array(9).fill(0),speedResearch:0,jobs:[],slots:1,tier:0,unlocked:0,abilities:[true,true,false,false],modules:[0,0,0],strategy:0,offline:[0,0,0],lastSeen:Date.now(),bank:{dc:0,rp:0,seconds:0},offlineDC:0,offlineRP:0,offlineSeconds:0,history:[],run:null,activations:0,autoPurchases:0,ach:{},daily:{date:day(),kills:0,waves:0,upgrades:0,bosses:0,claimed:[]},settings:{language:"en-US",sound:false,music:true,musicFx:2,volume:.35,particles:true,tutorial:true}});
 const key='firewall_save_v1',previous=['firewall_save_v09','firewall_save_v08'];let p=fresh(),storage=true;
 try{let raw=localStorage.getItem(key);if(!raw)for(let k of previous){raw=localStorage.getItem(k);if(raw)break;}if(raw){let old=JSON.parse(raw);if(Array.isArray(old.levels)&&old.levels.length===9){p={...fresh(),...old,settings:{...fresh().settings,...old.settings}};if(!localStorage.getItem(key))p.run=null;}}}catch(e){storage=false}
 const val=i=>round(perm[i][3]+perm[i][2]*p.levels[i]),pCost=i=>Math.ceil(perm[i][1]*1.32**p.levels[i]),rCost=i=>Math.ceil(research[i][2]*1.55**p.research[i]),rSecs=i=>Math.round(research[i][3]*1.6**p.research[i]);
 let mode='home',running=false,paused=false,g={},enemies=[],spawnPlan=[],lasers=[],particles=[],floaters=[],speed=1,tab=0,quantity=1,lastFrame=0,clockUI=0,visual=0,groupAngle=0,hiddenAt=0,lastResult=null,audio=null,timer=0;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.add('hidden'),2400)}
+const bgm=new Audio();
+bgm.preload='none';
+bgm.loop=true;
+const musicURL=new URL('assets/audio/bgm-noam-d3epank-2-days-into-college.mp3',document.baseURI);
+bgm.src=musicURL.href;
+let musicFailed=false,loadingMusic=false;
+async function playMusic(){
+  if(loadingMusic||musicFailed)return;
+  loadingMusic=true;
+  try{
+    try{
+      await bgm.play();
+    }catch(error){
+      if(error.name!=='NotSupportedError'||bgm.src!==musicURL.href)throw error;
+      // Some webviews cannot stream byte ranges. Retry with the complete MP3.
+      const response=await fetch(musicURL,{cache:'reload'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.arrayBuffer();
+      bgm.src=URL.createObjectURL(new Blob([data],{type:'audio/mpeg'}));
+      if(shouldPlayMusic())await bgm.play();
+    }
+  }catch(error){
+    if(error.name!=='NotAllowedError'&&error.name!=='AbortError'){
+      musicFailed=true;
+      console.warn('Background music unavailable',musicURL.href,error);
+    }
+  }finally{loadingMusic=false}
+}
+let spectrum,musicGain,bins;
+function connectMusic(){
+  if(musicGain||!p.settings.musicFx)return;
+  try{
+    audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+    const analyser=audio.createAnalyser(),gain=audio.createGain();
+    gain.gain.value=0;
+    analyser.fftSize=2048;
+    analyser.smoothingTimeConstant=.55;
+    analyser.minDecibels=-85;
+    analyser.maxDecibels=-15;
+    bins=new Uint8Array(analyser.frequencyBinCount);
+    gain.connect(audio.destination);
+    analyser.connect(gain);
+    audio.createMediaElementSource(bgm).connect(analyser);
+    spectrum=analyser;
+    musicGain=gain;
+    bgm.volume=1;
+  }catch(error){console.warn('Music visualization unavailable',error)}
+}
+function shouldPlayMusic(){
+  return running&&p.settings.music&&!document.hidden&&p.settings.volume>0;
+}
+function syncMusic(){
+  const volume=Math.min(1,Math.max(0,Number(p.settings.volume)||0))*(paused ? .2 : 1);
+  if(!shouldPlayMusic()){
+    bgm.pause();
+    resetRhythm();
+    return;
+  }
+  connectMusic();
+  if(musicGain){
+    if(audio.state==='suspended')audio.resume().catch(console.warn);
+    musicGain.gain.setTargetAtTime(volume,audio.currentTime,.045);
+  }else bgm.volume=volume;
+  if(bgm.paused)playMusic();
+}
+document.addEventListener('visibilitychange',syncMusic);
 function beep(freq=520,d=.08){if(!p.settings.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.value=freq;gain.gain.setValueAtTime(.07*p.settings.volume,t);gain.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gain);gain.connect(audio.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function dailyReset(){if(p.daily.date!==day())p.daily={date:day(),kills:0,waves:0,upgrades:0,bosses:0,claimed:[]}}
 function offlineRate(){let a=tiers[p.tier],eff=.2+.1*p.offline[0];return{dc:p.best*.8*eff*a[7],rp:p.best*.16*eff*a[7]*(1+.2*p.offline[2]),hours:8+2*p.offline[1],eff}}
@@ -227,10 +293,18 @@ const achieves=[['First Contact','Complete first run',()=>p.runs,1,5],['Virus Hu
 function achievementCheck(){achieves.forEach((a,i)=>{if(!p.ach[i]&&a[2]()>=a[3]){p.ach[i]=1;toast('◆ ACHIEVEMENT: '+a[0]);beep(840,.15)}})}
 function tasks(){dailyReset();achievementCheck();$('dailyDate').textContent=p.daily.date;$('missionList').innerHTML=mission.map((m,i)=>`<div class="card" style="margin:6px 0"><div class="row"><b>${m[0]}</b><small>${Math.min(p.daily[m[1]],m[2])}/${m[2]}</small></div><div class="bar"><i style="width:${Math.min(100,p.daily[m[1]]/m[2]*100)}%"></i></div><div class="row"><small>+${m[3]} DC · +${m[4]} RP</small><button data-i="${i}" ${p.daily.claimed.includes(i)||p.daily[m[1]]<m[2]?'disabled':''}>${p.daily.claimed.includes(i)?'CLAIMED':'CLAIM'}</button></div></div>`).join('');wire('missionList',i=>{let m=mission[i];if(!p.daily.claimed.includes(i)&&p.daily[m[1]]>=m[2]){p.daily.claimed.push(i);p.credits+=m[3];p.rp+=m[4];tasks()}});$('achievementList').innerHTML=achieves.map((a,i)=>item(`◆ ${a[0]}`,`${a[1]} · ${Math.min(a[2](),a[3])}/${a[3]}`,p.ach[i]===2?'CLAIMED':a[4]+' DC',`data-i="${i}" ${p.ach[i]!==1?'disabled':''}`)).join('');wire('achievementList',i=>{if(p.ach[i]===1){p.ach[i]=2;p.credits+=achieves[i][4];tasks()}})}
 function stats(){$('records').innerHTML=[['Best wave',p.best],['Completed runs',p.runs],['Eliminations',fmt(p.kills)],['Zero Day bosses',p.bosses],['Combat uptime',time(p.seconds)],['Offline DC claimed',fmt(p.offlineDC)],['Offline RP claimed',fmt(p.offlineRP)],['Protocol activations',p.activations],['AI upgrades',p.autoPurchases]].map(a=>item(a[0],String(a[1]),null)).join('')+'<h3>BATTLE HISTORY</h3>'+p.history.slice(0,20).map(a=>item('RUN #'+a.id+' · WAVE '+a.wave,`${a.kills} kills · +${a.dc} DC · +${a.rp} RP`,null)).join('')}
-function settings(){$('settingsList').innerHTML=['Sound effects','Visual particles','Tutorial hints'].map((n,i)=>item(n,'',p.settings[['sound','particles','tutorial'][i]]?'ON':'OFF',`data-i="${i}"`)).join('')+`<div class="card"><b>MASTER VOLUME</b><input id="volume" type="range" min="0" max="1" step=".05" value="${p.settings.volume}"></div>`;wire('settingsList',i=>{let k=['sound','particles','tutorial'][i];p.settings[k]=!p.settings[k];settings()});$('volume').oninput=()=>{p.settings.volume=+$('volume').value;save()}}
+function settings(){
+const keys=['music','sound','particles','tutorial','musicFx'];
+$('settingsList').innerHTML=['Background music','Sound effects','Visual particles','Tutorial hints','Music visuals'].map((n,i)=>item(n,i===0?'NOAM, D3EPANK – 2 days into college':'',keys[i]==='musicFx'?['OFF','LOW','MEDIUM','HIGH'][p.settings.musicFx]:p.settings[keys[i]]?'ON':'OFF',`data-i="${i}"`)).join('')+`<div class="card"><b>MASTER VOLUME</b><input id="volume" type="range" min="0" max="1" step=".05" value="${p.settings.volume}"></div>`;wire('settingsList',i=>{let k=keys[i];p.settings[k]=k==='musicFx'?(p.settings[k]+1)%4:!p.settings[k];
+if(k==='music'&&p.settings.music&&musicFailed){
+  musicFailed=false;
+  if(bgm.src.startsWith('blob:'))URL.revokeObjectURL(bgm.src);
+  bgm.src=musicURL.href;
+}
+syncMusic();settings()});$('volume').oninput=()=>{p.settings.volume=+$('volume').value;syncMusic();save()}}
 $('exportSave').onclick=()=>{save();let blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='firewall-save-v1.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};
-$('importSave').onclick=()=>$('saveFile').click();$('saveFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.levels?.length!==9||!Array.isArray(s.research)||s.research.length!==9)throw Error('Invalid save');if(!await confirmAction('import'))return;p={...fresh(),...s,settings:{...fresh().settings,...s.settings}};p.run=null;save();show('home');toast('SAVE IMPORTED')}catch(err){toast('INVALID SAVE FILE')}finally{e.target.value=''}};
-$('erase').onclick=async()=>{if(await confirmAction('erase')){p=fresh();lastResult=null;save();show('home')}};
+$('importSave').onclick=()=>$('saveFile').click();$('saveFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.levels?.length!==9||!Array.isArray(s.research)||s.research.length!==9)throw Error('Invalid save');if(!await confirmAction('import'))return;p={...fresh(),...s,settings:{...fresh().settings,...s.settings}};syncMusic();p.run=null;save();show('home');toast('SAVE IMPORTED')}catch(err){toast('INVALID SAVE FILE')}finally{e.target.value=''}};
+$('erase').onclick=async()=>{if(await confirmAction('erase')){p=fresh();syncMusic();lastResult=null;save();show('home')}};
 const MAX_RANGE=220, RANGE_STEP=10;
 const rangeLabel=value=>value+'/'+MAX_RANGE+' px';
 function battleLimit(i){
@@ -263,10 +337,10 @@ function renderUpgrades(){$('combatTabs').innerHTML=['ATTACK','SECURITY','SYSTEM
 function refresh(){if(!running)return;$('wave').textContent=String(g.wave).padStart(3,'0');$('money').textContent=fmt(g.money);$('kills').textContent=g.kills;$('hp').textContent=Math.ceil(Math.max(0,g.hp))+'/'+g.maxHp+(g.shieldMax?' + '+Math.ceil(g.shield)+' S':'');$('health').style.width=Math.max(0,100*g.hp/g.maxHp)+'%';$('health').style.background=g.hp/g.maxHp<.3?'#ff4057':'#42f993';let w=Math.min(100,Math.max(0,Math.round((g.spawned-enemies.length)/spawnPlan.length*100)));$('waveBar').style.width=w+'%';$('waveProgress').textContent=w+'%';$('dps').textContent='DPS '+Math.round(g.damage*g.rate*g.multi*(1+g.crit)*(g.active[0]>0?2.5:1)*(g.emp?.6:1));$('earnedDC').textContent='+'+rewardDC()+' DC';$('earnedRP').textContent='+'+rewardRP()+' RP';$('risk').textContent=g.emp?'● EMP':g.hp/g.maxHp<.3?'● CRITICAL':'● ONLINE';$('risk').style.color=g.emp||g.hp/g.maxHp<.3?'#ff4057':'#4dffa3';abilities.forEach((a,i)=>{$('ability'+i).disabled=!p.abilities[i]||g.cd[i]>0||paused;$('cool'+i).textContent=!p.abilities[i]?'LOCKED':g.active[i]>0?Math.ceil(g.active[i])+'s ACTIVE':g.cd[i]>0?Math.ceil(g.cd[i])+'s':'READY'});$('autoBuy').disabled=!p.modules[1];$('autoBuy').textContent=p.modules[1]?'AI '+(g.auto?'ON':'OFF'):'AI LOCKED';$('autoSkills').disabled=!p.modules[2];$('autoSkills').textContent=p.modules[2]?'SKILLS '+(g.autoAbility?'ON':'OFF'):'SKILLS LOCKED';U.forEach((a,i)=>{if(!$('upbuy'+i))return;let q=quote(i);$('updesc'+i).textContent=a[3]()+' · LV '+(g.levels[i]+(g.permanentLevels?.[i]||0));$('upbuy'+i).textContent=g.levels[i]>=battleLimit(i)?'MAX':q.n?q.c+' B'+(q.n>1?' ×'+q.n:''):price(i)+' B';$('upbuy'+i).disabled=!q.n});$('tutorial').classList.toggle('hidden',!p.settings.tutorial||p.runs>0||g.wave>3);$('tutorial').innerHTML=g.wave===1?'<b>OPERATOR TRAINING</b><small>Buy CPU Processing or Clock Speed. Your core attacks automatically.</small>':g.wave===2?'<b>WORM DETECTED</b><small>Fast enemies: increase detection range or damage.</small>':'<b>HARDEN SECURITY</b><small>Upgrade integrity and use Emergency Backup when damaged.</small>'}
 function generateWave(){spawnPlan=[];let n=g.wave===1?8:Math.min(120,7+g.wave*2);for(let j=0;j<n;j++){let a=threat.map((e,i)=>i).filter(i=>i!==5&&threat[i][3]<=g.wave),type=Math.random()<.45?0:a[Math.floor(Math.random()*a.length)];for(let k=0;k<(type===3?4:1);k++)spawnPlan.push({type,k})}if(g.wave%5===0)spawnPlan.push({type:5,k:0});g.spawned=0;g.spawnTimer=.25}
 function legacyCoreBase(){let a=tiers[p.tier],r=p.research,maximum=Math.round(val(3)*(1+.08*r[3])*a[5]),shield=10*r[4]+(p.tier===1?15:0);return{tier:p.tier,wave:1,money:val(6),kills:0,bosses:0,cleared:0,elapsed:0,damage:val(0)*(1+.08*r[0])*a[4],rate:val(1)*(1+.05*r[1])*a[6],range:val(2),hp:maximum,maxHp:maximum,shield,shieldMax:shield,armor:val(4)/100,regen:val(5)+.25*r[5]+(p.tier===3?2:0),crit:Math.min(.9,.05+.02*r[2]+(p.tier===5?.2:0)),income:(1+.05*r[6])*a[7],discount:Math.min(.75,.03*r[7]),rpBoost:(1+.1*r[8])*(p.tier===6?1.5:1),multi:p.tier===2?2:p.tier===6?3:1,passive:p.tier===4?3:0,bandwidth:1+val(7)/100,bonus:1,scan:0,emp:0,shieldDelay:0,attackTimer:0,inter:0,levels:Array(14).fill(0),cd:[0,0,0,0],active:[0,0,0,0],auto:!!p.modules[1],autoAbility:!!p.modules[2],aiTimer:1,droneTimer:0,activations:0,aiPurchases:0,effect:null}}
-function enter(){g.range=Math.min(g.range,MAX_RANGE);speed=Math.max(1,Math.min(maxSpeed(),Number(speed)||1));running=true;paused=false;lasers=[];particles=[];floaters=[];$('battleName').textContent='T0'+(g.tier+1)+' // '+tiers[g.tier][0].toUpperCase();$('pause').textContent='Ⅱ';$('speed').textContent=speed+'×';$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';show('combat');renderUpgrades();save()}
+function enter(){g.range=Math.min(g.range,MAX_RANGE);speed=Math.max(1,Math.min(maxSpeed(),Number(speed)||1));running=true;paused=false;syncMusic();lasers=[];particles=[];floaters=[];$('battleName').textContent='T0'+(g.tier+1)+' // '+tiers[g.tier][0].toUpperCase();$('pause').textContent='Ⅱ';$('speed').textContent=speed+'×';$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';show('combat');renderUpgrades();save()}
 async function start(){if(p.run&&!await confirmAction('replace'))return;finishResearch();g=coreBase();enemies=[];speed=1;tab=0;quantity=1;visual=0;generateWave();enter();log('DEFENSE INITIALIZED')}
-$('start').onclick=start;$('resume').onclick=()=>{if(!p.run)return;({g,enemies,spawnPlan,speed,tab,quantity,visual,groupAngle}=p.run);enter();log('SAVED OPERATION RESTORED')};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';refresh()};$('speed').onclick=()=>{finishResearch();speed=speed>=maxSpeed()?1:speed+1;$('speed').textContent=speed+'×'};$('quantity').onclick=()=>{quantity=quantity===1?5:quantity===5?0:1;$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';refresh()};$('autoBuy').onclick=()=>{if(p.modules[1])g.auto=!g.auto;refresh()};$('autoSkills').onclick=()=>{if(p.modules[2])g.autoAbility=!g.autoAbility;refresh()};$('suspend').onclick=()=>{p.run=snapshot();running=false;save();show('home')};$('end').onclick=async()=>{if(await confirmAction('end'))end('MANUAL SHUTDOWN')};
-function end(reason='SYSTEM BREACHED'){if(!running)return;let dc=rewardDC(),rp=rewardRP();running=false;p.run=null;p.credits+=dc;p.rp+=rp;p.earned+=dc;p.best=Math.max(p.best,g.wave);p.runs++;p.kills+=g.kills;p.bosses+=g.bosses;p.seconds+=g.elapsed;p.activations+=g.activations;p.autoPurchases+=g.aiPurchases;lastResult={id:p.runs,wave:g.wave,kills:g.kills,dc,rp,tier:g.tier,reason};p.history.unshift(lastResult);p.history=p.history.slice(0,30);achievementCheck();save();show('home')}
+$('start').onclick=start;$('resume').onclick=()=>{if(!p.run)return;({g,enemies,spawnPlan,speed,tab,quantity,visual,groupAngle}=p.run);enter();log('SAVED OPERATION RESTORED')};$('pause').onclick=()=>{paused=!paused;syncMusic();$('pause').textContent=paused?'▶':'Ⅱ';refresh()};$('speed').onclick=()=>{finishResearch();speed=speed>=maxSpeed()?1:speed+1;$('speed').textContent=speed+'×'};$('quantity').onclick=()=>{quantity=quantity===1?5:quantity===5?0:1;$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';refresh()};$('autoBuy').onclick=()=>{if(p.modules[1])g.auto=!g.auto;refresh()};$('autoSkills').onclick=()=>{if(p.modules[2])g.autoAbility=!g.autoAbility;refresh()};$('suspend').onclick=()=>{p.run=snapshot();running=false;syncMusic();save();show('home')};$('end').onclick=async()=>{if(await confirmAction('end'))end('MANUAL SHUTDOWN')};
+function end(reason='SYSTEM BREACHED'){if(!running)return;let dc=rewardDC(),rp=rewardRP();running=false;syncMusic();p.run=null;p.credits+=dc;p.rp+=rp;p.earned+=dc;p.best=Math.max(p.best,g.wave);p.runs++;p.kills+=g.kills;p.bosses+=g.bosses;p.seconds+=g.elapsed;p.activations+=g.activations;p.autoPurchases+=g.aiPurchases;lastResult={id:p.runs,wave:g.wave,kills:g.kills,dc,rp,tier:g.tier,reason};p.history.unshift(lastResult);p.history=p.history.slice(0,30);achievementCheck();save();show('home')}
 function battleView(canvas){
   const dpr=window.devicePixelRatio||1;
   const width=Math.round(canvas.clientWidth*dpr),height=Math.round(canvas.clientHeight*dpr);
@@ -304,6 +378,148 @@ enemies=enemies.filter(e=>{if(e.hp>0)return true;g.kills++;dailyReset();p.daily.
 if(g.hp<=0){end();return}if(g.spawned>=spawnPlan.length&&!enemies.length&&g.inter<=0){g.cleared++;dailyReset();p.daily.waves++;gain((12+g.wave*3)*g.bonus);g.inter=2;log('WAVE CLEAR // NETWORK SECURE');achievementCheck();beep(720,.13)}
 g.aiTimer-=dt;if(g.aiTimer<=0){g.aiTimer=1.2;automate()}lasers=lasers.filter(s=>(s.t-=dt)>0);particles=particles.filter(a=>{a.x+=a.vx*dt;a.y+=a.vy*dt;return(a.t-=dt)>0});floaters=floaters.filter(a=>{a.y-=24*dt;return(a.t-=dt)>0});clockUI+=dt;if(clockUI>.18){clockUI=0;refresh()}}
 function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()}function poly(n,r){ctx.beginPath();for(let i=0;i<n;i++){let a=i*Math.PI*2/n-Math.PI/2,x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+// Use the audio clock so combat speed never changes the beat timing.
+let bassFloor=0,lastSample=-1,lastBeat=-1;
+const pulseHistory=new Float32Array(40);
+let meterTime=-1;
+function resetRhythm(){
+  pulseHistory.fill(0);
+  meterTime=-1;
+  bassFloor=0;
+  lastSample=lastBeat=-1;
+}
+function bandEnergy(low,high){
+  const step=audio.sampleRate/spectrum.fftSize;
+  const start=Math.ceil(low/step),end=Math.min(bins.length,Math.ceil(high/step));
+  let sum=0;
+  for(let i=start;i<end;i++)sum+=bins[i];
+  return sum/(255*Math.max(1,end-start));
+}
+function drawRhythm(c){
+  const strength=[0,.45,.75,1][p.settings.musicFx]*(paused ? .2 : 1);
+  if(!strength||!spectrum||bgm.paused||!shouldPlayMusic())return 0;
+  spectrum.getByteFrequencyData(bins);
+  const now=audio.currentTime,bass=bandEnergy(40,170),mid=bandEnergy(250,1800),high=bandEnergy(4500,10000);
+  if(lastSample<0)bassFloor=bass;
+  bassFloor+=(bass-bassFloor)*(1-Math.exp((lastSample-now)/.32));
+  lastSample=now;
+  const attack=Math.max(0,bass-bassFloor);
+  if(bass>.42&&attack>.085&&now-lastBeat>.28)lastBeat=now;
+  const age=(now-lastBeat)/.55;
+  const pulse=strength*Math.min(1,bass*bass*.45+attack*3);
+  ctx.save();
+  ctx.translate(X,Y);
+  const glow=ctx.createRadialGradient(0,0,14,0,0,94);
+  glow.addColorStop(0,c);glow.addColorStop(1,c+'00');
+  ctx.globalAlpha=(pulse+mid*strength)*.24;
+  ctx.fillStyle=glow;
+  ctx.fillRect(-94,-94,188,188);
+  ctx.strokeStyle=ctx.fillStyle=c;
+  ctx.lineWidth=1.2;
+  if(age<1){
+    ctx.globalAlpha=strength*.55*(1-age)**2;
+    circle(0,0,32+78*age);
+  }
+  for(let i=0;i<8;i++){
+    ctx.rotate(Math.PI/4);
+    ctx.globalAlpha=strength*Math.min(1,mid*mid*2+pulse*.35);
+    ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(45,0);ctx.lineTo(60,15);ctx.lineTo(85,15);ctx.stroke();
+    if(p.settings.particles){
+      const progress=(now*1.3+i*.37)%1;
+      ctx.globalAlpha=strength*Math.min(1,high*3)*Math.sin(progress*Math.PI);
+      ctx.fillRect(59+progress*25,14,2+high*4,2);
+    }
+  }
+  ctx.restore();
+  return pulse;
+}
+let dancePhase=0,danceFrame=0;
+function drawDancer(x,y,c,pulse){
+  const now=performance.now();
+  if(!paused&&!document.hidden){
+    const dt=Math.min(50,now-danceFrame)/1000;
+    dancePhase+=dt*(6+6*pulse);
+  }
+  danceFrame=now;
+  const sway=Math.sin(dancePhase),step=Math.cos(dancePhase);
+  // Blend poses over the last half-cycle of each four-cycle phrase.
+  const phrase=dancePhase/(8*Math.PI),move=Math.floor(phrase)%4;
+  const t=Math.max(0,1-8*(1-phrase%1)),blend=t*t*(3-2*t);
+  const weight=i=>move===i?1-blend:(move+1)%4===i?blend:0;
+  const groove=weight(0),disco=weight(1),jump=weight(2),robot=weight(3);
+  const snap=Math.tanh(4*sway),air=jump*7*Math.max(0,-Math.cos(2*dancePhase));
+  const hip=(4*groove+6*disco)*sway+3*robot*snap;
+  const waist=-14+3*step*step+3*pulse-air;
+  const shoulder=hip-5*step*groove-4*sway*disco,neck=waist-11;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.lineCap=ctx.lineJoin='round';
+  ctx.strokeStyle=c;
+  ctx.lineWidth=2.4;
+  ctx.fillStyle=c+'38';
+  ctx.beginPath();ctx.ellipse(0,1,15,2,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hip,waist);ctx.lineTo(shoulder,neck);
+  for(const side of [-1,1]){
+    const reach=side*sway;
+    const lift=Math.max(0,-reach)*(groove+robot);
+    const foot=side*(9+4*lift+air*.7),ankle=-6*lift-air;
+    ctx.moveTo(hip,waist);
+    ctx.lineTo(hip+side*(6+4*lift+2*jump),waist/2-5*lift-air/2);
+    ctx.lineTo(foot,ankle);ctx.lineTo(foot+side*3,ankle);
+    // Alternating arms, disco point, overhead jumps and angular robot arms.
+    const point=(1+reach)/2;
+    const elbowX=9*groove+disco*(9-3*point)+jump*7+robot*9;
+    const elbowY=groove*(2-6*reach)+disco*(6-13*point)-jump*(3+air*.6);
+    const handX=groove*(13+3*step)+disco*(3+9*point)+jump*(12-air)+robot*9;
+    const handY=groove*(-1-11*reach-4*pulse)+disco*(10-24*point)-jump*(10+air)+robot*side*9*snap;
+    ctx.moveTo(shoulder,neck);
+    ctx.lineTo(shoulder+side*elbowX,neck+elbowY);
+    ctx.lineTo(shoulder+side*handX,neck+handY);
+  }
+  ctx.moveTo(shoulder,neck);ctx.lineTo(shoulder-step,neck-3);
+  ctx.stroke();
+  ctx.fillStyle='#06110e';
+  ctx.beginPath();ctx.arc(shoulder-step,neck-7,4.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(shoulder-step-2,neck-7);ctx.lineTo(shoulder-step+2,neck-7);ctx.stroke();
+  ctx.restore();
+}
+function drawPulseMeter(right,bottom,c,pulse){
+  if(!spectrum||!p.settings.musicFx||!shouldPlayMusic()||bgm.paused)return;
+  const now=audio.currentTime;
+  if(now-meterTime>=1/30){
+    pulseHistory.copyWithin(0,1);
+    pulseHistory[pulseHistory.length-1]=pulse;
+    meterTime=now;
+  }
+  ctx.save();
+  ctx.translate(right-88,bottom-29);
+  ctx.fillStyle='#05150ee0';
+  ctx.beginPath();
+  ctx.roundRect(0,0,88,29,5);
+  ctx.fill();
+  ctx.strokeStyle=c+'55';
+  ctx.lineWidth=1;
+  ctx.stroke();
+  ctx.font='bold 9px monospace';
+  ctx.textAlign='left';
+  ctx.fillStyle=c;
+  ctx.fillText(p.settings.language==='pt-BR'?'PULSO':'PULSE',5,10);
+  ctx.globalAlpha=.25;
+  ctx.fillRect(5,24,78,1);
+  ctx.globalAlpha=1;
+  ctx.strokeStyle=c;
+  ctx.lineWidth=1.5;
+  ctx.lineJoin='round';
+  ctx.beginPath();
+  for(let i=0;i<pulseHistory.length;i++)ctx.lineTo(5+i*2,24-pulseHistory[i]*12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(83,24-pulseHistory[pulseHistory.length-1]*12,1.6+pulse,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
 function draw(){
   const c=tiers[g.tier][1],canvas=ctx.canvas;
   const {width,height,scale,w,h,left,top,zoom}=battleView(canvas);
@@ -326,9 +542,23 @@ function draw(){
   ctx.translate(X,Y);
   ctx.scale(zoom,zoom);
   ctx.translate(-X,-Y);
-  ctx.save();ctx.strokeStyle=c+'B8';ctx.lineWidth=1.6;ctx.setLineDash([6,5]);circle(X,Y,g.range);ctx.restore();drawTraces(ctx,c,X,Y);if(g.shield>0){ctx.strokeStyle='#00d9ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,38,-Math.PI/2,-Math.PI/2+Math.PI*2*g.shield/g.shieldMax);ctx.stroke()}ctx.save();ctx.translate(X,Y);
+  drawTraces(ctx,c,X,Y);
+  const pulse=drawRhythm(c);
+  ctx.save();
+  ctx.strokeStyle=c;
+  if(pulse>0){
+    ctx.globalAlpha=.55*pulse;
+    ctx.lineWidth=1+2*pulse;
+    circle(X,Y,g.range*(1-.055*pulse));
+  }
+  ctx.globalAlpha=.72+.28*pulse;
+  ctx.lineWidth=1.6+1.8*pulse;
+  ctx.setLineDash([6,5]);
+  circle(X,Y,g.range);
+  ctx.restore();
+  if(g.shield>0){ctx.strokeStyle='#00d9ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,38,-Math.PI/2,-Math.PI/2+Math.PI*2*g.shield/g.shieldMax);ctx.stroke()}ctx.save();ctx.translate(X,Y);
   // Fit the larger orbital and hexagonal designs inside the combat shield.
-  drawTierIcon(ctx,g.tier,c,g.tier>=5 ? .6 : 1,g.emp);
+  drawTierIcon(ctx,g.tier,c,(g.tier>=5 ? .6 : 1)*(1+.1*pulse),g.emp);
   ctx.restore();if(g.active[0]>0){ctx.strokeStyle='#ffbf47';ctx.lineWidth=2;circle(X,Y,42+Math.sin(visual*12)*5)}if(g.effect){ctx.globalAlpha=g.effect.time;ctx.strokeStyle=abilities[g.effect.i][2];ctx.lineWidth=4;circle(X,Y,30+(1-g.effect.time)*(g.effect.i===2?220:65));ctx.globalAlpha=1}for(let i=0;i<p.modules[0];i++){let [x,y]=droneXY(i);ctx.save();ctx.translate(x,y);ctx.rotate(visual*2);ctx.strokeStyle='#00d9ff';ctx.fillStyle='#00d9ff55';poly(4,7);ctx.fill();ctx.stroke();ctx.restore()}
 for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visible?1:.25;ctx.strokeStyle=g.active[3]>0?'#a8caff':e.color;ctx.fillStyle=e.color+'38';ctx.lineWidth=1.5;if(e.type===4){ctx.setLineDash([3,3]);circle(0,0,e.r);ctx.setLineDash([])}else{poly([3,4,4,4,6,6][e.type],e.r);ctx.fill();ctx.stroke()}ctx.fillStyle='#321e27';ctx.fillRect(-e.r,-e.r-6,2*e.r,2);ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r-6,2*e.r*Math.max(0,e.hp/e.max),2);ctx.restore()}for(let s of lasers){ctx.globalAlpha=Math.min(1,s.t/.13);ctx.strokeStyle=s.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.xx,s.yy);ctx.stroke()}ctx.globalAlpha=1;for(let a of particles){ctx.globalAlpha=Math.min(1,a.t*2);ctx.fillStyle=a.c;ctx.fillRect(a.x,a.y,2.5,2.5)}ctx.globalAlpha=1;ctx.textAlign='center';ctx.font=(10/zoom)+'px monospace';for(let a of floaters){ctx.globalAlpha=Math.min(1,a.t*3);ctx.fillStyle=a.c;ctx.fillText(a.text,a.x,a.y)}ctx.globalAlpha=1;ctx.restore();
 
@@ -337,6 +567,9 @@ for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visibl
   ctx.fillStyle='#7aab90';
   ctx.fillText('● NETWORK LIVE',left+8,top+14);
   ctx.fillStyle=c;
+  const meterRight=left+w-8,meterBottom=top+h-7;
+  drawDancer(meterRight-44,meterBottom-35,c,pulse);
+  drawPulseMeter(meterRight,meterBottom,c,pulse);
   ctx.fillText('CORE_0'+(g.tier+1),left+8,top+h-10,w-16);
   ctx.textAlign='right';
   ctx.fillStyle='#7aab90';
@@ -356,7 +589,7 @@ function loop(t){let dt=Math.min(.05,(t-lastFrame)/1000||0);lastFrame=t;if(runni
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){accrue((Date.now()-hiddenAt)/1000);hiddenAt=0;finishResearch();save();if(mode!=='combat')show(mode)}});window.addEventListener('pagehide',()=>{if(!hiddenAt)save()});setInterval(()=>{if(document.hidden)return;dailyReset();let done=finishResearch();if(mode==='lab'){if(done)lab();else updateResearchProgress()}},1000);setInterval(()=>{if(!document.hidden)save()},5000);
 // Optional offline caching; unsupported contexts simply ignore registration.
 if(!window.Capacitor?.isNativePlatform?.()&&'serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-const translations={"PROTECT. SURVIVE. EVOLVE.": "PROTEJA. SOBREVIVA. EVOLUA.", "DATA CREDITS": "CRÉDITOS DE DADOS", "RESEARCH POINTS": "PONTOS DE PESQUISA", "BEST WAVE": "MELHOR WAVE", "INITIALIZE DEFENSE": "INICIAR BATALHA", "RESUME SAVED RUN": "CONTINUAR BATALHA", "DAILY OPERATIONS": "MISSÕES DIÁRIAS", "VIEW MISSIONS": "VER MISSÕES", "WORKSHOP": "OFICINA", "Permanent upgrades survive all runs": "Upgrades permanentes valem para todas as partidas", "RESEARCH LAB": "LABORATÓRIO", "INFRASTRUCTURE EVOLUTION": "EVOLUÇÃO DA INFRAESTRUTURA", "OPERATIONS CENTER": "CENTRAL DE OPERAÇÕES", "ACTIVE PROTOCOLS": "PROTOCOLOS ATIVOS", "AUTONOMOUS MODULES": "MÓDULOS AUTÔNOMOS", "AI STRATEGY": "ESTRATÉGIA DE IA", "Balanced": "Equilibrada", "Aggressive": "Agressiva", "Fortress": "Fortaleza", "Economy": "Economia", "BACKGROUND OPERATIONS": "OPERAÇÕES OFFLINE", "Resource generation while the game is closed": "Geração de recursos com o jogo fechado", "REWARD SIMULATOR": "SIMULADOR DE RECOMPENSAS", "ACHIEVEMENTS": "CONQUISTAS", "SYSTEM RECORDS": "ESTATÍSTICAS", "SYSTEM SETTINGS": "CONFIGURAÇÕES", "FIELD MANUAL": "MANUAL", "Your core attacks automatically. Spend Bytes on temporary upgrades.": "Seu CPU ataca automaticamente. Use Bytes em upgrades temporários.", "Survive waves and defeat Zero Day bosses.": "Sobreviva às waves e derrote os bosses Zero Day.", "Collect Data Credits (DC) and Research Points (RP) at the end of a run.": "Receba DC e RP ao final da partida.", "Spend DC on permanent upgrades, infrastructure and automation.": "Use DC em upgrades permanentes, infraestrutura e automação.", "Research continues while the game is closed.": "A pesquisa continua com o jogo fechado.", "Use SAVE & EXIT to resume the same run later.": "Use SALVAR E SAIR para continuar depois.", "EXPORT SAVE": "EXPORTAR SAVE", "IMPORT SAVE": "IMPORTAR SAVE", "ERASE PROGRESS": "APAGAR PROGRESSO", "ELIMINATED": "ELIMINADOS", "SYSTEM INTEGRITY": "INTEGRIDADE DO SISTEMA", "SAVE & EXIT": "SALVAR E SAIR", "END RUN": "ENCERRAR", "WAVE PROGRESS": "PROGRESSO DA WAVE", "PROTOCOLS / AI": "PROTOCOLOS / IA", "STATUS / HELP": "STATUS / AJUDA", "AI CONTROLLER": "CONTROLADOR IA", "COMBAT UPGRADES": "UPGRADES DE COMBATE", "ATTACK": "ATAQUE", "SECURITY": "SEGURANÇA", "SYSTEM": "SISTEMA", "INTEL": "AMEAÇAS", "CORE ONLINE": "CPU ONLINE", "WELCOME BACK // OFFLINE REPORT": "RELATÓRIO OFFLINE", "background operation": "de operação offline", "CLAIM RESOURCES": "RESGATAR RECURSOS", "Achievements": "Conquistas", "Offline income": "Renda offline", "Defense drones": "Drones de defesa", "ALL SLOTS UNLOCKED": "TODOS OS SLOTS LIBERADOS", "UNLOCK SLOT": "LIBERAR SLOT", "remaining": "restantes", "RUNNING": "EM PESQUISA", "LOCKED": "BLOQUEADO", "ACTIVE": "ATIVO", "EQUIP": "EQUIPAR", "OWNED": "ADQUIRIDO", "Requires W": "Requer wave ", "DC / HOUR": "DC / HORA", "RP / HOUR": "RP / HORA", "CAPACITY": "CAPACIDADE", "productive": "produtivas", "away": "offline", "CLAIMED": "RESGATADO", "CLAIM": "RESGATAR", "Best wave": "Melhor wave", "Completed runs": "Partidas concluídas", "Eliminations": "Eliminações", "eliminations": "eliminações", "Zero Day bosses": "Bosses Zero Day", "Combat uptime": "Tempo de combate", "Offline DC claimed": "DC offline resgatados", "Offline RP claimed": "RP offline resgatados", "Protocol activations": "Protocolos ativados", "AI upgrades": "Upgrades da IA", "BATTLE HISTORY": "HISTÓRICO DE BATALHAS", "Sound effects": "Efeitos sonoros", "Visual particles": "Partículas visuais", "Tutorial hints": "Dicas do tutorial", "MASTER VOLUME": "VOLUME GERAL", "CPU Architecture": "Arquitetura do CPU", "Network Scanner": "Scanner de rede", "Core Hardware": "Hardware do CPU", "Permanent Firewall": "Firewall permanente", "Backup Infrastructure": "Infraestrutura de backup", "Initial Capital": "Capital inicial", "Network Efficiency": "Eficiência de rede", "Credit Amplifier": "Amplificador de créditos", "Advanced Algorithms": "Algoritmos avançados", "Parallel Computing": "Computação paralela", "Neural Targeting": "Mira neural", "Reinforced Architecture": "Arquitetura reforçada", "Adaptive Encryption": "Criptografia adaptativa", "Self-Healing Protocol": "Protocolo de autorreparo", "Data Compression": "Compressão de dados", "Resource Optimization": "Otimização de recursos", "Quantum Analytics": "Análise quântica", "Time Acceleration": "Aceleração temporal", "Emergency Backup": "Backup de emergência", "Network Purge": "Limpeza de rede", "System Freeze": "Congelamento do sistema", "Defense Drones": "Drones de defesa", "AI Controller": "Controlador IA", "Background Processing": "Processamento offline", "Persistent Storage": "Armazenamento persistente", "Autonomous Research": "Pesquisa autônoma", "CPU Processing": "Processamento do CPU", "Clock Speed": "Velocidade do clock", "Detection Range": "Alcance de detecção", "Critical Exploit": "Exploit crítico", "Multithreading": "Multithreading", "System Integrity": "Integridade do sistema", "Firewall Armor": "Blindagem do firewall", "Encryption Shield": "Escudo criptográfico", "Bandwidth": "Largura de banda", "Data Mining": "Mineração de dados", "Wave Dividend": "Bônus por wave", "Cache Optimization": "Otimização de cache", "Basic threat": "Ameaça básica", "Fast movement": "Movimento rápido", "25% damage resistance": "25% de resistência a dano", "Swarm of four": "Grupo de quatro", "Stealth detection": "Detecção furtiva", "EMP boss": "Boss com EMP", "OPERATOR TRAINING": "TREINAMENTO", "Buy CPU Processing or Clock Speed. Your core attacks automatically.": "Melhore o processamento do CPU ou o clock. O ataque é automático.", "WORM DETECTED": "WORM DETECTADO", "Fast enemies: increase detection range or damage.": "Inimigos rápidos: aumente o alcance ou dano.", "HARDEN SECURITY": "REFORCE A SEGURANÇA", "Upgrade integrity and use Emergency Backup when damaged.": "Melhore a integridade e use backup de emergência ao sofrer dano.", "CRITICAL": "CRÍTICO", "READY": "PRONTO", "BUY MAX": "COMPRAR MAX", "BUY ×": "COMPRAR ×", "LOCAL SAVE": "SAVE LOCAL", "SAVED": "SALVO", "SESSION ONLY": "APENAS SESSÃO", "SHOP": "OFICINA", "TASKS": "MISSÕES", "STATS": "DADOS", "Personal Computer": "Computador pessoal", "Dedicated Server": "Servidor dedicado", "Cloud Infrastructure": "Infraestrutura cloud", "Artificial Superintelligence": "Superinteligência artificial", "Quantum Core": "Núcleo quântico", "Threat Cleanup": "Limpeza de ameaças", "Network Defense": "Defesa de rede", "System Engineer": "Engenheiro de sistemas", "Critical Response": "Resposta crítica", "Complete first run": "Conclua a primeira partida", "Eliminate 100 threats": "Elimine 100 ameaças", "Eliminate 1,000 threats": "Elimine 1.000 ameaças", "Defeat first boss": "Derrote o primeiro boss", "Reach wave": "Alcance a wave", "Unlock Server Cluster": "Desbloqueie Server Cluster", "Complete 10 research levels": "Conclua 10 níveis de pesquisa", "Own all automation modules": "Adquira todos os módulos de automação", "Claim 100 offline DC": "Resgate 100 DC offline", "Unlock final infrastructure": "Desbloqueie a infraestrutura final", "attack rate": "velocidade de ataque", "critical chance": "chance de crítico", "shield HP": "HP de escudo", "damage": "dano", "income": "renda", "discount": "desconto", "attacks/s": "ataques/s", "percentage points efficiency": "pontos percentuais de eficiência", "capacity": "capacidade", "RP output": "geração de RP", "First Contact": "Primeiro contato", "Virus Hunter": "Caçador de vírus", "Cyber Guardian": "Guardião digital", "Zero Day Defender": "Defensor Zero Day", "Network Veteran": "Veterano de rede", "Digital Fortress": "Fortaleza digital", "Beyond the Firewall": "Além do firewall", "Hardware Engineer": "Engenheiro de hardware", "Research Scientist": "Cientista", "Autonomous Network": "Rede autônoma", "Persistent System": "Sistema persistente", "Singularity": "Singularidade", "DEFENSE INITIALIZED": "DEFESA INICIADA", "SAVED OPERATION RESTORED": "OPERAÇÃO RESTAURADA", "MANUAL SHUTDOWN": "ENCERRAMENTO MANUAL", "SAVE IMPORTED": "SAVE IMPORTADO", "INVALID SAVE FILE": "SAVE INVÁLIDO", "Replace saved run?": "Substituir a partida salva?", "End run and collect rewards?": "Encerrar partida e resgatar recompensas?", "Overwrite existing save?": "Substituir o save atual?", "Erase ALL Firewall progress?": "Apagar TODO o progresso?", "PERMANENT UPGRADES SURVIVE ALL RUNS": "UPGRADES PERMANENTES VALEM PARA TODAS AS PARTIDAS", "BALANCED": "EQUILIBRADA", "AGGRESSIVE": "AGRESSIVA", "FORTRESS": "FORTALEZA", "ECONOMY": "ECONOMIA", "RESOURCE GENERATION WHILE THE GAME IS CLOSED": "GERAÇÃO DE RECURSOS COM O JOGO FECHADO", "YOUR CORE ATTACKS AUTOMATICALLY. SPEND BYTES ON TEMPORARY UPGRADES.": "SEU CPU ATACA AUTOMATICAMENTE. USE BYTES EM UPGRADES TEMPORÁRIOS.", "SURVIVE WAVES AND DEFEAT ZERO DAY BOSSES.": "SOBREVIVA ÀS WAVES E DERROTE OS BOSSES ZERO DAY.", "COLLECT DATA CREDITS (DC) AND RESEARCH POINTS (RP) AT THE END OF A RUN.": "RECEBA DC E RP AO FINAL DA PARTIDA.", "SPEND DC ON PERMANENT UPGRADES, INFRASTRUCTURE AND AUTOMATION.": "USE DC EM UPGRADES PERMANENTES, INFRAESTRUTURA E AUTOMAÇÃO.", "RESEARCH CONTINUES WHILE THE GAME IS CLOSED.": "A PESQUISA CONTINUA COM O JOGO FECHADO.", "USE SAVE & EXIT TO RESUME THE SAME RUN LATER.": "USE SALVAR E SAIR PARA CONTINUAR DEPOIS.", "BACKGROUND OPERATION": "DE OPERAÇÃO OFFLINE", "OFFLINE INCOME": "RENDA OFFLINE", "DEFENSE DRONES": "DRONES DE DEFESA", "REMAINING": "RESTANTES", "REQUIRES W": "REQUER WAVE ", "PRODUCTIVE": "PRODUTIVAS", "AWAY": "OFFLINE", "COMPLETED RUNS": "PARTIDAS CONCLUÍDAS", "ELIMINATIONS": "ELIMINAÇÕES", "ZERO DAY BOSSES": "BOSSES ZERO DAY", "COMBAT UPTIME": "TEMPO DE COMBATE", "OFFLINE DC CLAIMED": "DC OFFLINE RESGATADOS", "OFFLINE RP CLAIMED": "RP OFFLINE RESGATADOS", "PROTOCOL ACTIVATIONS": "PROTOCOLOS ATIVADOS", "AI UPGRADES": "UPGRADES DA IA", "SOUND EFFECTS": "EFEITOS SONOROS", "VISUAL PARTICLES": "PARTÍCULAS VISUAIS", "TUTORIAL HINTS": "DICAS DO TUTORIAL", "CPU ARCHITECTURE": "ARQUITETURA DO CPU", "NETWORK SCANNER": "SCANNER DE REDE", "CORE HARDWARE": "HARDWARE DO CPU", "PERMANENT FIREWALL": "FIREWALL PERMANENTE", "BACKUP INFRASTRUCTURE": "INFRAESTRUTURA DE BACKUP", "INITIAL CAPITAL": "CAPITAL INICIAL", "NETWORK EFFICIENCY": "EFICIÊNCIA DE REDE", "CREDIT AMPLIFIER": "AMPLIFICADOR DE CRÉDITOS", "ADVANCED ALGORITHMS": "ALGORITMOS AVANÇADOS", "PARALLEL COMPUTING": "COMPUTAÇÃO PARALELA", "NEURAL TARGETING": "MIRA NEURAL", "REINFORCED ARCHITECTURE": "ARQUITETURA REFORÇADA", "ADAPTIVE ENCRYPTION": "CRIPTOGRAFIA ADAPTATIVA", "SELF-HEALING PROTOCOL": "PROTOCOLO DE AUTORREPARO", "DATA COMPRESSION": "COMPRESSÃO DE DADOS", "RESOURCE OPTIMIZATION": "OTIMIZAÇÃO DE RECURSOS", "QUANTUM ANALYTICS": "ANÁLISE QUÂNTICA", "TIME ACCELERATION": "ACELERAÇÃO TEMPORAL", "EMERGENCY BACKUP": "BACKUP DE EMERGÊNCIA", "NETWORK PURGE": "LIMPEZA DE REDE", "SYSTEM FREEZE": "CONGELAMENTO DO SISTEMA", "BACKGROUND PROCESSING": "PROCESSAMENTO OFFLINE", "PERSISTENT STORAGE": "ARMAZENAMENTO PERSISTENTE", "AUTONOMOUS RESEARCH": "PESQUISA AUTÔNOMA", "CPU PROCESSING": "PROCESSAMENTO DO CPU", "CLOCK SPEED": "VELOCIDADE DO CLOCK", "DETECTION RANGE": "ALCANCE DE DETECÇÃO", "CRITICAL EXPLOIT": "EXPLOIT CRÍTICO", "MULTITHREADING": "MULTITHREADING", "FIREWALL ARMOR": "BLINDAGEM DO FIREWALL", "ENCRYPTION SHIELD": "ESCUDO CRIPTOGRÁFICO", "BANDWIDTH": "LARGURA DE BANDA", "DATA MINING": "MINERAÇÃO DE DADOS", "WAVE DIVIDEND": "BÔNUS POR WAVE", "CACHE OPTIMIZATION": "OTIMIZAÇÃO DE CACHE", "BASIC THREAT": "AMEAÇA BÁSICA", "FAST MOVEMENT": "MOVIMENTO RÁPIDO", "25% DAMAGE RESISTANCE": "25% DE RESISTÊNCIA A DANO", "SWARM OF FOUR": "GRUPO DE QUATRO", "STEALTH DETECTION": "DETECÇÃO FURTIVA", "EMP BOSS": "BOSS COM EMP", "BUY CPU PROCESSING OR CLOCK SPEED. YOUR CORE ATTACKS AUTOMATICALLY.": "MELHORE O PROCESSAMENTO DO CPU OU O CLOCK. O ATAQUE É AUTOMÁTICO.", "FAST ENEMIES: INCREASE DETECTION RANGE OR DAMAGE.": "INIMIGOS RÁPIDOS: AUMENTE O ALCANCE OU DANO.", "UPGRADE INTEGRITY AND USE EMERGENCY BACKUP WHEN DAMAGED.": "MELHORE A INTEGRIDADE E USE BACKUP DE EMERGÊNCIA AO SOFRER DANO.", "PERSONAL COMPUTER": "COMPUTADOR PESSOAL", "DEDICATED SERVER": "SERVIDOR DEDICADO", "CLOUD INFRASTRUCTURE": "INFRAESTRUTURA CLOUD", "ARTIFICIAL SUPERINTELLIGENCE": "SUPERINTELIGÊNCIA ARTIFICIAL", "QUANTUM CORE": "NÚCLEO QUÂNTICO", "THREAT CLEANUP": "LIMPEZA DE AMEAÇAS", "NETWORK DEFENSE": "DEFESA DE REDE", "SYSTEM ENGINEER": "ENGENHEIRO DE SISTEMAS", "CRITICAL RESPONSE": "RESPOSTA CRÍTICA", "COMPLETE FIRST RUN": "CONCLUA A PRIMEIRA PARTIDA", "ELIMINATE 100 THREATS": "ELIMINE 100 AMEAÇAS", "ELIMINATE 1,000 THREATS": "ELIMINE 1.000 AMEAÇAS", "DEFEAT FIRST BOSS": "DERROTE O PRIMEIRO BOSS", "REACH WAVE": "ALCANCE A WAVE", "UNLOCK SERVER CLUSTER": "DESBLOQUEIE SERVER CLUSTER", "COMPLETE 10 RESEARCH LEVELS": "CONCLUA 10 NÍVEIS DE PESQUISA", "OWN ALL AUTOMATION MODULES": "ADQUIRA TODOS OS MÓDULOS DE AUTOMAÇÃO", "CLAIM 100 OFFLINE DC": "RESGATE 100 DC OFFLINE", "UNLOCK FINAL INFRASTRUCTURE": "DESBLOQUEIE A INFRAESTRUTURA FINAL", "ATTACK RATE": "VELOCIDADE DE ATAQUE", "CRITICAL CHANCE": "CHANCE DE CRÍTICO", "SHIELD HP": "HP DE ESCUDO", "DAMAGE": "DANO", "INCOME": "RENDA", "DISCOUNT": "DESCONTO", "ATTACKS/S": "ATAQUES/S", "PERCENTAGE POINTS EFFICIENCY": "PONTOS PERCENTUAIS DE EFICIÊNCIA", "RP OUTPUT": "GERAÇÃO DE RP", "FIRST CONTACT": "PRIMEIRO CONTATO", "VIRUS HUNTER": "CAÇADOR DE VÍRUS", "CYBER GUARDIAN": "GUARDIÃO DIGITAL", "ZERO DAY DEFENDER": "DEFENSOR ZERO DAY", "NETWORK VETERAN": "VETERANO DE REDE", "DIGITAL FORTRESS": "FORTALEZA DIGITAL", "BEYOND THE FIREWALL": "ALÉM DO FIREWALL", "HARDWARE ENGINEER": "ENGENHEIRO DE HARDWARE", "RESEARCH SCIENTIST": "CIENTISTA", "AUTONOMOUS NETWORK": "REDE AUTÔNOMA", "PERSISTENT SYSTEM": "SISTEMA PERSISTENTE", "SINGULARITY": "SINGULARIDADE", "REPLACE SAVED RUN?": "SUBSTITUIR A PARTIDA SALVA?", "END RUN AND COLLECT REWARDS?": "ENCERRAR PARTIDA E RESGATAR RECOMPENSAS?", "OVERWRITE EXISTING SAVE?": "SUBSTITUIR O SAVE ATUAL?", "ERASE ALL FIREWALL PROGRESS?": "APAGAR TODO O PROGRESSO?"};
+const translations={"PROTECT. SURVIVE. EVOLVE.": "PROTEJA. SOBREVIVA. EVOLUA.", "DATA CREDITS": "CRÉDITOS DE DADOS", "RESEARCH POINTS": "PONTOS DE PESQUISA", "BEST WAVE": "MELHOR WAVE", "INITIALIZE DEFENSE": "INICIAR BATALHA", "RESUME SAVED RUN": "CONTINUAR BATALHA", "DAILY OPERATIONS": "MISSÕES DIÁRIAS", "VIEW MISSIONS": "VER MISSÕES", "WORKSHOP": "OFICINA", "Permanent upgrades survive all runs": "Upgrades permanentes valem para todas as partidas", "RESEARCH LAB": "LABORATÓRIO", "INFRASTRUCTURE EVOLUTION": "EVOLUÇÃO DA INFRAESTRUTURA", "OPERATIONS CENTER": "CENTRAL DE OPERAÇÕES", "ACTIVE PROTOCOLS": "PROTOCOLOS ATIVOS", "AUTONOMOUS MODULES": "MÓDULOS AUTÔNOMOS", "AI STRATEGY": "ESTRATÉGIA DE IA", "Balanced": "Equilibrada", "Aggressive": "Agressiva", "Fortress": "Fortaleza", "Economy": "Economia", "BACKGROUND OPERATIONS": "OPERAÇÕES OFFLINE", "Resource generation while the game is closed": "Geração de recursos com o jogo fechado", "REWARD SIMULATOR": "SIMULADOR DE RECOMPENSAS", "ACHIEVEMENTS": "CONQUISTAS", "SYSTEM RECORDS": "ESTATÍSTICAS", "SYSTEM SETTINGS": "CONFIGURAÇÕES", "FIELD MANUAL": "MANUAL", "Your core attacks automatically. Spend Bytes on temporary upgrades.": "Seu CPU ataca automaticamente. Use Bytes em upgrades temporários.", "Survive waves and defeat Zero Day bosses.": "Sobreviva às waves e derrote os bosses Zero Day.", "Collect Data Credits (DC) and Research Points (RP) at the end of a run.": "Receba DC e RP ao final da partida.", "Spend DC on permanent upgrades, infrastructure and automation.": "Use DC em upgrades permanentes, infraestrutura e automação.", "Research continues while the game is closed.": "A pesquisa continua com o jogo fechado.", "Use SAVE & EXIT to resume the same run later.": "Use SALVAR E SAIR para continuar depois.", "EXPORT SAVE": "EXPORTAR SAVE", "IMPORT SAVE": "IMPORTAR SAVE", "ERASE PROGRESS": "APAGAR PROGRESSO", "ELIMINATED": "ELIMINADOS", "SYSTEM INTEGRITY": "INTEGRIDADE DO SISTEMA", "SAVE & EXIT": "SALVAR E SAIR", "END RUN": "ENCERRAR", "WAVE PROGRESS": "PROGRESSO DA WAVE", "PROTOCOLS / AI": "PROTOCOLOS / IA", "STATUS / HELP": "STATUS / AJUDA", "AI CONTROLLER": "CONTROLADOR IA", "COMBAT UPGRADES": "UPGRADES DE COMBATE", "ATTACK": "ATAQUE", "SECURITY": "SEGURANÇA", "SYSTEM": "SISTEMA", "INTEL": "AMEAÇAS", "CORE ONLINE": "CPU ONLINE", "WELCOME BACK // OFFLINE REPORT": "RELATÓRIO OFFLINE", "background operation": "de operação offline", "CLAIM RESOURCES": "RESGATAR RECURSOS", "Achievements": "Conquistas", "Offline income": "Renda offline", "Defense drones": "Drones de defesa", "ALL SLOTS UNLOCKED": "TODOS OS SLOTS LIBERADOS", "UNLOCK SLOT": "LIBERAR SLOT", "remaining": "restantes", "RUNNING": "EM PESQUISA", "LOCKED": "BLOQUEADO", "ACTIVE": "ATIVO", "EQUIP": "EQUIPAR", "OWNED": "ADQUIRIDO", "Requires W": "Requer wave ", "DC / HOUR": "DC / HORA", "RP / HOUR": "RP / HORA", "CAPACITY": "CAPACIDADE", "productive": "produtivas", "away": "offline", "CLAIMED": "RESGATADO", "CLAIM": "RESGATAR", "Best wave": "Melhor wave", "Completed runs": "Partidas concluídas", "Eliminations": "Eliminações", "eliminations": "eliminações", "Zero Day bosses": "Bosses Zero Day", "Combat uptime": "Tempo de combate", "Offline DC claimed": "DC offline resgatados", "Offline RP claimed": "RP offline resgatados", "Protocol activations": "Protocolos ativados", "AI upgrades": "Upgrades da IA", "BATTLE HISTORY": "HISTÓRICO DE BATALHAS", "Music visuals":"Visuais da música","LOW":"BAIXO","MEDIUM":"MÉDIO","HIGH":"ALTO","Background music": "Música de fundo", "Sound effects": "Efeitos sonoros", "Visual particles": "Partículas visuais", "Tutorial hints": "Dicas do tutorial", "MASTER VOLUME": "VOLUME GERAL", "CPU Architecture": "Arquitetura do CPU", "Network Scanner": "Scanner de rede", "Core Hardware": "Hardware do CPU", "Permanent Firewall": "Firewall permanente", "Backup Infrastructure": "Infraestrutura de backup", "Initial Capital": "Capital inicial", "Network Efficiency": "Eficiência de rede", "Credit Amplifier": "Amplificador de créditos", "Advanced Algorithms": "Algoritmos avançados", "Parallel Computing": "Computação paralela", "Neural Targeting": "Mira neural", "Reinforced Architecture": "Arquitetura reforçada", "Adaptive Encryption": "Criptografia adaptativa", "Self-Healing Protocol": "Protocolo de autorreparo", "Data Compression": "Compressão de dados", "Resource Optimization": "Otimização de recursos", "Quantum Analytics": "Análise quântica", "Time Acceleration": "Aceleração temporal", "Emergency Backup": "Backup de emergência", "Network Purge": "Limpeza de rede", "System Freeze": "Congelamento do sistema", "Defense Drones": "Drones de defesa", "AI Controller": "Controlador IA", "Background Processing": "Processamento offline", "Persistent Storage": "Armazenamento persistente", "Autonomous Research": "Pesquisa autônoma", "CPU Processing": "Processamento do CPU", "Clock Speed": "Velocidade do clock", "Detection Range": "Alcance de detecção", "Critical Exploit": "Exploit crítico", "Multithreading": "Multithreading", "System Integrity": "Integridade do sistema", "Firewall Armor": "Blindagem do firewall", "Encryption Shield": "Escudo criptográfico", "Bandwidth": "Largura de banda", "Data Mining": "Mineração de dados", "Wave Dividend": "Bônus por wave", "Cache Optimization": "Otimização de cache", "Basic threat": "Ameaça básica", "Fast movement": "Movimento rápido", "25% damage resistance": "25% de resistência a dano", "Swarm of four": "Grupo de quatro", "Stealth detection": "Detecção furtiva", "EMP boss": "Boss com EMP", "OPERATOR TRAINING": "TREINAMENTO", "Buy CPU Processing or Clock Speed. Your core attacks automatically.": "Melhore o processamento do CPU ou o clock. O ataque é automático.", "WORM DETECTED": "WORM DETECTADO", "Fast enemies: increase detection range or damage.": "Inimigos rápidos: aumente o alcance ou dano.", "HARDEN SECURITY": "REFORCE A SEGURANÇA", "Upgrade integrity and use Emergency Backup when damaged.": "Melhore a integridade e use backup de emergência ao sofrer dano.", "CRITICAL": "CRÍTICO", "READY": "PRONTO", "BUY MAX": "COMPRAR MAX", "BUY ×": "COMPRAR ×", "LOCAL SAVE": "SAVE LOCAL", "SAVED": "SALVO", "SESSION ONLY": "APENAS SESSÃO", "SHOP": "OFICINA", "TASKS": "MISSÕES", "STATS": "DADOS", "Personal Computer": "Computador pessoal", "Dedicated Server": "Servidor dedicado", "Cloud Infrastructure": "Infraestrutura cloud", "Artificial Superintelligence": "Superinteligência artificial", "Quantum Core": "Núcleo quântico", "Threat Cleanup": "Limpeza de ameaças", "Network Defense": "Defesa de rede", "System Engineer": "Engenheiro de sistemas", "Critical Response": "Resposta crítica", "Complete first run": "Conclua a primeira partida", "Eliminate 100 threats": "Elimine 100 ameaças", "Eliminate 1,000 threats": "Elimine 1.000 ameaças", "Defeat first boss": "Derrote o primeiro boss", "Reach wave": "Alcance a wave", "Unlock Server Cluster": "Desbloqueie Server Cluster", "Complete 10 research levels": "Conclua 10 níveis de pesquisa", "Own all automation modules": "Adquira todos os módulos de automação", "Claim 100 offline DC": "Resgate 100 DC offline", "Unlock final infrastructure": "Desbloqueie a infraestrutura final", "attack rate": "velocidade de ataque", "critical chance": "chance de crítico", "shield HP": "HP de escudo", "damage": "dano", "income": "renda", "discount": "desconto", "attacks/s": "ataques/s", "percentage points efficiency": "pontos percentuais de eficiência", "capacity": "capacidade", "RP output": "geração de RP", "First Contact": "Primeiro contato", "Virus Hunter": "Caçador de vírus", "Cyber Guardian": "Guardião digital", "Zero Day Defender": "Defensor Zero Day", "Network Veteran": "Veterano de rede", "Digital Fortress": "Fortaleza digital", "Beyond the Firewall": "Além do firewall", "Hardware Engineer": "Engenheiro de hardware", "Research Scientist": "Cientista", "Autonomous Network": "Rede autônoma", "Persistent System": "Sistema persistente", "Singularity": "Singularidade", "DEFENSE INITIALIZED": "DEFESA INICIADA", "SAVED OPERATION RESTORED": "OPERAÇÃO RESTAURADA", "MANUAL SHUTDOWN": "ENCERRAMENTO MANUAL", "SAVE IMPORTED": "SAVE IMPORTADO", "INVALID SAVE FILE": "SAVE INVÁLIDO", "Replace saved run?": "Substituir a partida salva?", "End run and collect rewards?": "Encerrar partida e resgatar recompensas?", "Overwrite existing save?": "Substituir o save atual?", "Erase ALL Firewall progress?": "Apagar TODO o progresso?", "PERMANENT UPGRADES SURVIVE ALL RUNS": "UPGRADES PERMANENTES VALEM PARA TODAS AS PARTIDAS", "BALANCED": "EQUILIBRADA", "AGGRESSIVE": "AGRESSIVA", "FORTRESS": "FORTALEZA", "ECONOMY": "ECONOMIA", "RESOURCE GENERATION WHILE THE GAME IS CLOSED": "GERAÇÃO DE RECURSOS COM O JOGO FECHADO", "YOUR CORE ATTACKS AUTOMATICALLY. SPEND BYTES ON TEMPORARY UPGRADES.": "SEU CPU ATACA AUTOMATICAMENTE. USE BYTES EM UPGRADES TEMPORÁRIOS.", "SURVIVE WAVES AND DEFEAT ZERO DAY BOSSES.": "SOBREVIVA ÀS WAVES E DERROTE OS BOSSES ZERO DAY.", "COLLECT DATA CREDITS (DC) AND RESEARCH POINTS (RP) AT THE END OF A RUN.": "RECEBA DC E RP AO FINAL DA PARTIDA.", "SPEND DC ON PERMANENT UPGRADES, INFRASTRUCTURE AND AUTOMATION.": "USE DC EM UPGRADES PERMANENTES, INFRAESTRUTURA E AUTOMAÇÃO.", "RESEARCH CONTINUES WHILE THE GAME IS CLOSED.": "A PESQUISA CONTINUA COM O JOGO FECHADO.", "USE SAVE & EXIT TO RESUME THE SAME RUN LATER.": "USE SALVAR E SAIR PARA CONTINUAR DEPOIS.", "BACKGROUND OPERATION": "DE OPERAÇÃO OFFLINE", "OFFLINE INCOME": "RENDA OFFLINE", "DEFENSE DRONES": "DRONES DE DEFESA", "REMAINING": "RESTANTES", "REQUIRES W": "REQUER WAVE ", "PRODUCTIVE": "PRODUTIVAS", "AWAY": "OFFLINE", "COMPLETED RUNS": "PARTIDAS CONCLUÍDAS", "ELIMINATIONS": "ELIMINAÇÕES", "ZERO DAY BOSSES": "BOSSES ZERO DAY", "COMBAT UPTIME": "TEMPO DE COMBATE", "OFFLINE DC CLAIMED": "DC OFFLINE RESGATADOS", "OFFLINE RP CLAIMED": "RP OFFLINE RESGATADOS", "PROTOCOL ACTIVATIONS": "PROTOCOLOS ATIVADOS", "AI UPGRADES": "UPGRADES DA IA", "SOUND EFFECTS": "EFEITOS SONOROS", "VISUAL PARTICLES": "PARTÍCULAS VISUAIS", "TUTORIAL HINTS": "DICAS DO TUTORIAL", "CPU ARCHITECTURE": "ARQUITETURA DO CPU", "NETWORK SCANNER": "SCANNER DE REDE", "CORE HARDWARE": "HARDWARE DO CPU", "PERMANENT FIREWALL": "FIREWALL PERMANENTE", "BACKUP INFRASTRUCTURE": "INFRAESTRUTURA DE BACKUP", "INITIAL CAPITAL": "CAPITAL INICIAL", "NETWORK EFFICIENCY": "EFICIÊNCIA DE REDE", "CREDIT AMPLIFIER": "AMPLIFICADOR DE CRÉDITOS", "ADVANCED ALGORITHMS": "ALGORITMOS AVANÇADOS", "PARALLEL COMPUTING": "COMPUTAÇÃO PARALELA", "NEURAL TARGETING": "MIRA NEURAL", "REINFORCED ARCHITECTURE": "ARQUITETURA REFORÇADA", "ADAPTIVE ENCRYPTION": "CRIPTOGRAFIA ADAPTATIVA", "SELF-HEALING PROTOCOL": "PROTOCOLO DE AUTORREPARO", "DATA COMPRESSION": "COMPRESSÃO DE DADOS", "RESOURCE OPTIMIZATION": "OTIMIZAÇÃO DE RECURSOS", "QUANTUM ANALYTICS": "ANÁLISE QUÂNTICA", "TIME ACCELERATION": "ACELERAÇÃO TEMPORAL", "EMERGENCY BACKUP": "BACKUP DE EMERGÊNCIA", "NETWORK PURGE": "LIMPEZA DE REDE", "SYSTEM FREEZE": "CONGELAMENTO DO SISTEMA", "BACKGROUND PROCESSING": "PROCESSAMENTO OFFLINE", "PERSISTENT STORAGE": "ARMAZENAMENTO PERSISTENTE", "AUTONOMOUS RESEARCH": "PESQUISA AUTÔNOMA", "CPU PROCESSING": "PROCESSAMENTO DO CPU", "CLOCK SPEED": "VELOCIDADE DO CLOCK", "DETECTION RANGE": "ALCANCE DE DETECÇÃO", "CRITICAL EXPLOIT": "EXPLOIT CRÍTICO", "MULTITHREADING": "MULTITHREADING", "FIREWALL ARMOR": "BLINDAGEM DO FIREWALL", "ENCRYPTION SHIELD": "ESCUDO CRIPTOGRÁFICO", "BANDWIDTH": "LARGURA DE BANDA", "DATA MINING": "MINERAÇÃO DE DADOS", "WAVE DIVIDEND": "BÔNUS POR WAVE", "CACHE OPTIMIZATION": "OTIMIZAÇÃO DE CACHE", "BASIC THREAT": "AMEAÇA BÁSICA", "FAST MOVEMENT": "MOVIMENTO RÁPIDO", "25% DAMAGE RESISTANCE": "25% DE RESISTÊNCIA A DANO", "SWARM OF FOUR": "GRUPO DE QUATRO", "STEALTH DETECTION": "DETECÇÃO FURTIVA", "EMP BOSS": "BOSS COM EMP", "BUY CPU PROCESSING OR CLOCK SPEED. YOUR CORE ATTACKS AUTOMATICALLY.": "MELHORE O PROCESSAMENTO DO CPU OU O CLOCK. O ATAQUE É AUTOMÁTICO.", "FAST ENEMIES: INCREASE DETECTION RANGE OR DAMAGE.": "INIMIGOS RÁPIDOS: AUMENTE O ALCANCE OU DANO.", "UPGRADE INTEGRITY AND USE EMERGENCY BACKUP WHEN DAMAGED.": "MELHORE A INTEGRIDADE E USE BACKUP DE EMERGÊNCIA AO SOFRER DANO.", "PERSONAL COMPUTER": "COMPUTADOR PESSOAL", "DEDICATED SERVER": "SERVIDOR DEDICADO", "CLOUD INFRASTRUCTURE": "INFRAESTRUTURA CLOUD", "ARTIFICIAL SUPERINTELLIGENCE": "SUPERINTELIGÊNCIA ARTIFICIAL", "QUANTUM CORE": "NÚCLEO QUÂNTICO", "THREAT CLEANUP": "LIMPEZA DE AMEAÇAS", "NETWORK DEFENSE": "DEFESA DE REDE", "SYSTEM ENGINEER": "ENGENHEIRO DE SISTEMAS", "CRITICAL RESPONSE": "RESPOSTA CRÍTICA", "COMPLETE FIRST RUN": "CONCLUA A PRIMEIRA PARTIDA", "ELIMINATE 100 THREATS": "ELIMINE 100 AMEAÇAS", "ELIMINATE 1,000 THREATS": "ELIMINE 1.000 AMEAÇAS", "DEFEAT FIRST BOSS": "DERROTE O PRIMEIRO BOSS", "REACH WAVE": "ALCANCE A WAVE", "UNLOCK SERVER CLUSTER": "DESBLOQUEIE SERVER CLUSTER", "COMPLETE 10 RESEARCH LEVELS": "CONCLUA 10 NÍVEIS DE PESQUISA", "OWN ALL AUTOMATION MODULES": "ADQUIRA TODOS OS MÓDULOS DE AUTOMAÇÃO", "CLAIM 100 OFFLINE DC": "RESGATE 100 DC OFFLINE", "UNLOCK FINAL INFRASTRUCTURE": "DESBLOQUEIE A INFRAESTRUTURA FINAL", "ATTACK RATE": "VELOCIDADE DE ATAQUE", "CRITICAL CHANCE": "CHANCE DE CRÍTICO", "SHIELD HP": "HP DE ESCUDO", "DAMAGE": "DANO", "INCOME": "RENDA", "DISCOUNT": "DESCONTO", "ATTACKS/S": "ATAQUES/S", "PERCENTAGE POINTS EFFICIENCY": "PONTOS PERCENTUAIS DE EFICIÊNCIA", "RP OUTPUT": "GERAÇÃO DE RP", "FIRST CONTACT": "PRIMEIRO CONTATO", "VIRUS HUNTER": "CAÇADOR DE VÍRUS", "CYBER GUARDIAN": "GUARDIÃO DIGITAL", "ZERO DAY DEFENDER": "DEFENSOR ZERO DAY", "NETWORK VETERAN": "VETERANO DE REDE", "DIGITAL FORTRESS": "FORTALEZA DIGITAL", "BEYOND THE FIREWALL": "ALÉM DO FIREWALL", "HARDWARE ENGINEER": "ENGENHEIRO DE HARDWARE", "RESEARCH SCIENTIST": "CIENTISTA", "AUTONOMOUS NETWORK": "REDE AUTÔNOMA", "PERSISTENT SYSTEM": "SISTEMA PERSISTENTE", "SINGULARITY": "SINGULARIDADE", "REPLACE SAVED RUN?": "SUBSTITUIR A PARTIDA SALVA?", "END RUN AND COLLECT REWARDS?": "ENCERRAR PARTIDA E RESGATAR RECOMPENSAS?", "OVERWRITE EXISTING SAVE?": "SUBSTITUIR O SAVE ATUAL?", "ERASE ALL FIREWALL PROGRESS?": "APAGAR TODO O PROGRESSO?"};
 const translate=v=>v.replace(pattern,m=>translations[m]||m);
 const pattern=new RegExp(Object.keys(translations).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 const originals=new WeakMap();function localize(){let pt=p.settings.language==='pt-BR';document.documentElement.lang=pt?'pt-BR':'en-US';let walker=document.createTreeWalker(document.querySelector('.app'),NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){if(node.parentElement.closest('script,style,#languagePicker,svg'))continue;let old=originals.get(node),source=old&&node.data===old.output?old.source:node.data;let output=pt?translate(source):source;originals.set(node,{source,output});if(node.data!==output)node.data=output;} }

@@ -33,6 +33,34 @@ Run `npm run android:debug` on Linux or macOS to generate
 the workflow is on the default branch, select **Actions → Android debug APK
 → Run workflow** and download the artifact from the completed run.
 
+### Android commands for Ubuntu on WSL
+
+Install Node.js 22+ and Linux Android Command-line Tools first. The Make
+targets use `$ANDROID_HOME` or default to `~/applications/android` on WSL.
+Install Android Studio, Platform-Tools and the emulator on Windows, then
+create a virtual device in Device Manager.
+
+| Command | Action |
+| --- | --- |
+| `make android-setup` | Install JDK 21 via apt if needed, prompt for SDK licenses, install Android SDK packages, run npm ci and sync Capacitor |
+| `make android-doctor` | Check prerequisites and report missing tools |
+| `make android-sync` | Rebuild web assets and sync Capacitor |
+| `make android-open` | Sync and open the Android project in Windows Android Studio |
+| `make android-emulator` | Start a Windows virtual device. Use `AVD=Pixel_7` to select one by name |
+| `make android-devices` | List devices connected to Windows ADB |
+| `make android-debug` | Sync and build a debug APK in WSL |
+| `make android-install` | Build and install the APK on a running device |
+| `make android-run` | Build, install and launch the game |
+| `make android-logs` | Stream device logcat until Ctrl+C |
+| `make android-clean` | Clean Android build outputs with Gradle |
+
+Wait for the emulator to boot before running `make android-run`. With multiple
+devices, pass `ANDROID_SERIAL=emulator-5554` to install, run or logs using
+the ID from `make android-devices`. Custom Windows installations can set
+`ANDROID_WINDOWS_HOME` (SDK directory), `ADB_WINDOWS`, `EMULATOR_WINDOWS`
+or `STUDIO_WINDOWS` (executables) using WSL paths such as
+`/mnt/c/Android/Sdk/platform-tools/adb.exe`.
+
 ## Build and publish on itch.io
 
 Run `python3 scripts/package.py v1.2.6` with Python 3 and Node.js installed.

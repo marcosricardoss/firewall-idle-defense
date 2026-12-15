@@ -15,6 +15,10 @@ files = {name: (ROOT / name).read_bytes() for name in (
     "index.html", "sw.js", "manifest.webmanifest", "icon.svg",
     "icon-192.png", "icon-512.png",
 )}
+for path in sorted((ROOT / "assets").rglob("*")):
+    relative = path.relative_to(ROOT)
+    if path.is_file() and not any(part.startswith(".") for part in relative.parts):
+        files[relative.as_posix()] = path.read_bytes()
 manifest = json.loads(files["manifest.webmanifest"])
 for icon in manifest["icons"]:
     if icon["src"] not in files:
