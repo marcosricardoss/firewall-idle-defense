@@ -35,7 +35,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{min
   </form>
 </dialog>
 <main class="app">
-<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.7</div></div>
+<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.8</div></div>
 <div class="row muted"><span>IDLE CYBER DEFENSE</span><span id="saveStatus">LOCAL SAVE</span></div>
 <div id="toast" class="float hidden" role="status" aria-live="polite"></div>
 <nav id="nav" class="nav" aria-label="Navigation"></nav>
@@ -239,9 +239,9 @@ function drawTierShape(pen,i,c){
   pen.fill();
   pen.stroke();
 }
-function art(i,chipScale=1){
+function art(i,chipScale=1,showLabel=false){
   const glow=p.settings.particles;
-  const key=[i,glow,chipScale].join("-");
+  const key=[i,glow,chipScale,showLabel].join("-");
   if(tierPreviews.has(key))return tierPreviews.get(key);
   const canvas=document.createElement('canvas'),c=tiers[i][1];
   canvas.width=1440;
@@ -259,7 +259,7 @@ function art(i,chipScale=1){
   pen.lineWidth=.6;
   drawTraces(pen,c,0,0);
   drawTierIcon(pen,i,c,chipScale);
-  if(i===0){
+  if(showLabel&&i===0){
     pen.fillStyle=c;
     pen.textAlign='center';
     pen.font='bold 9px monospace';
@@ -269,7 +269,7 @@ function art(i,chipScale=1){
   tierPreviews.set(key,image);
   return image;
 }
-function home(){dailyReset();achievementCheck();let a=tiers[p.tier],r=offlineRate();$('coreIcon').innerHTML=art(p.tier,1.5625);$('coreTitle').textContent=a[0].toUpperCase();$('coreTitle').style.color=a[1];$('tierName').textContent='TIER 0'+(p.tier+1)+' // CORE ONLINE';$('dcHome').textContent=fmt(p.credits);$('rpHome').textContent=fmt(p.rp);$('bestHome').textContent=p.best;$('resume').classList.toggle('hidden',!p.run);$('resume').textContent=p.run?'▶ RESUME SAVED RUN · W'+p.run.g.wave:'';let d=Math.floor(p.bank.dc),q=Math.floor(p.bank.rp);$('offlineClaim').innerHTML=d+q?`<div class="info"><b class="cyan">WELCOME BACK // OFFLINE REPORT</b><small>${time(p.bank.seconds)} background operation</small><h2>+${d} DC · +${q} RP</h2><button id="claim" class="primary">CLAIM RESOURCES</button></div>`:'';if($('claim'))$('claim').onclick=()=>{p.credits+=d;p.rp+=q;p.earned+=d;p.offlineDC+=d;p.offlineRP+=q;p.offlineSeconds+=p.bank.seconds;p.bank={dc:p.bank.dc-d,rp:p.bank.rp-q,seconds:0};save();home()};$('lastResult').innerHTML=lastResult?`<div class="info"><b>${lastResult.reason}</b><small>Wave ${lastResult.wave} · ${lastResult.kills} eliminations</small><h2 class="cyan">+${lastResult.dc} DC · +${lastResult.rp} RP</h2></div>`:'';$('dailyCounter').textContent=p.daily.claimed.length+'/4';$('dailyPreview').innerHTML=mission.slice(0,2).map(m=>`<small>${m[0]} · ${Math.min(p.daily[m[1]],m[2])}/${m[2]}</small><div class="bar"><i style="width:${Math.min(100,100*p.daily[m[1]]/m[2])}%"></i></div>`).join('');$('homeDetails').innerHTML=`<div class="row"><span>Achievements</span><b>${Object.keys(p.ach).length}/12</b></div><div class="row"><span>Offline income</span><b class="cyan">${round(r.dc)} DC/h</b></div><div class="row"><span>Defense drones</span><b>${p.modules[0]}</b></div>`}
+function home(){dailyReset();achievementCheck();let a=tiers[p.tier],r=offlineRate();$('coreIcon').innerHTML=art(p.tier,1.5625,true);$('coreTitle').textContent=a[0].toUpperCase();$('coreTitle').style.color=a[1];$('tierName').textContent='TIER 0'+(p.tier+1)+' // CORE ONLINE';$('dcHome').textContent=fmt(p.credits);$('rpHome').textContent=fmt(p.rp);$('bestHome').textContent=p.best;$('resume').classList.toggle('hidden',!p.run);$('resume').textContent=p.run?'▶ RESUME SAVED RUN · W'+p.run.g.wave:'';let d=Math.floor(p.bank.dc),q=Math.floor(p.bank.rp);$('offlineClaim').innerHTML=d+q?`<div class="info"><b class="cyan">WELCOME BACK // OFFLINE REPORT</b><small>${time(p.bank.seconds)} background operation</small><h2>+${d} DC · +${q} RP</h2><button id="claim" class="primary">CLAIM RESOURCES</button></div>`:'';if($('claim'))$('claim').onclick=()=>{p.credits+=d;p.rp+=q;p.earned+=d;p.offlineDC+=d;p.offlineRP+=q;p.offlineSeconds+=p.bank.seconds;p.bank={dc:p.bank.dc-d,rp:p.bank.rp-q,seconds:0};save();home()};$('lastResult').innerHTML=lastResult?`<div class="info"><b>${lastResult.reason}</b><small>Wave ${lastResult.wave} · ${lastResult.kills} eliminations</small><h2 class="cyan">+${lastResult.dc} DC · +${lastResult.rp} RP</h2></div>`:'';$('dailyCounter').textContent=p.daily.claimed.length+'/4';$('dailyPreview').innerHTML=mission.slice(0,2).map(m=>`<small>${m[0]} · ${Math.min(p.daily[m[1]],m[2])}/${m[2]}</small><div class="bar"><i style="width:${Math.min(100,100*p.daily[m[1]]/m[2])}%"></i></div>`).join('');$('homeDetails').innerHTML=`<div class="row"><span>Achievements</span><b>${Object.keys(p.ach).length}/12</b></div><div class="row"><span>Offline income</span><b class="cyan">${round(r.dc)} DC/h</b></div><div class="row"><span>Defense drones</span><b>${p.modules[0]}</b></div>`}
 $('goTasks').onclick=()=>show('tasks');
 function legacyShop(){$('shopDC').textContent=fmt(p.credits)+' DC';$('shopList').innerHTML=perm.map((a,i)=>item(a[0],`LV ${p.levels[i]} · ${val(i)}${a[4]}`,p.levels[i]>=a[5]?'MAX':pCost(i)+' DC',`data-i="${i}" ${p.levels[i]>=a[5]||p.credits<pCost(i)?'disabled':''}`)).join('');wire('shopList',i=>{let a=perm[i];if(p.levels[i]<a[5]&&p.credits>=pCost(i)){p.credits-=pCost(i);p.levels[i]++;shop()}})}
 function finishResearch(){let now=Date.now(),done=p.jobs.filter(j=>j.end<=now);if(!done.length)return false;done.forEach(j=>{if(j.i===9)p.speedResearch=Math.min(3,(p.speedResearch||0)+1);else p.research[j.i]++});p.jobs=p.jobs.filter(j=>j.end>now);achievementCheck();save();return true}
@@ -338,7 +338,7 @@ function refresh(){if(!running)return;$('wave').textContent=String(g.wave).padSt
 function generateWave(){spawnPlan=[];let n=g.wave===1?8:Math.min(120,7+g.wave*2);for(let j=0;j<n;j++){let a=threat.map((e,i)=>i).filter(i=>i!==5&&threat[i][3]<=g.wave),type=Math.random()<.45?0:a[Math.floor(Math.random()*a.length)];for(let k=0;k<(type===3?4:1);k++)spawnPlan.push({type,k})}if(g.wave%5===0)spawnPlan.push({type:5,k:0});g.spawned=0;g.spawnTimer=.25}
 function legacyCoreBase(){let a=tiers[p.tier],r=p.research,maximum=Math.round(val(3)*(1+.08*r[3])*a[5]),shield=10*r[4]+(p.tier===1?15:0);return{tier:p.tier,wave:1,money:val(6),kills:0,bosses:0,cleared:0,elapsed:0,damage:val(0)*(1+.08*r[0])*a[4],rate:val(1)*(1+.05*r[1])*a[6],range:val(2),hp:maximum,maxHp:maximum,shield,shieldMax:shield,armor:val(4)/100,regen:val(5)+.25*r[5]+(p.tier===3?2:0),crit:Math.min(.9,.05+.02*r[2]+(p.tier===5?.2:0)),income:(1+.05*r[6])*a[7],discount:Math.min(.75,.03*r[7]),rpBoost:(1+.1*r[8])*(p.tier===6?1.5:1),multi:p.tier===2?2:p.tier===6?3:1,passive:p.tier===4?3:0,bandwidth:1+val(7)/100,bonus:1,scan:0,emp:0,shieldDelay:0,attackTimer:0,inter:0,levels:Array(14).fill(0),cd:[0,0,0,0],active:[0,0,0,0],auto:!!p.modules[1],autoAbility:!!p.modules[2],aiTimer:1,droneTimer:0,activations:0,aiPurchases:0,effect:null}}
 function enter(){g.range=Math.min(g.range,MAX_RANGE);speed=Math.max(1,Math.min(maxSpeed(),Number(speed)||1));running=true;paused=false;syncMusic();lasers=[];particles=[];floaters=[];$('battleName').textContent='T0'+(g.tier+1)+' // '+tiers[g.tier][0].toUpperCase();$('pause').textContent='Ⅱ';$('speed').textContent=speed+'×';$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';show('combat');renderUpgrades();save()}
-async function start(){if(p.run&&!await confirmAction('replace'))return;finishResearch();g=coreBase();enemies=[];speed=1;tab=0;quantity=1;visual=0;generateWave();enter();log('DEFENSE INITIALIZED')}
+async function start(){if(p.run&&!await confirmAction('replace'))return;finishResearch();g=coreBase();enemies=[];speed=1;tab=0;quantity=1;visual=0;generateWave();bgm.currentTime=0;enter();log('DEFENSE INITIALIZED')}
 $('start').onclick=start;$('resume').onclick=()=>{if(!p.run)return;({g,enemies,spawnPlan,speed,tab,quantity,visual,groupAngle}=p.run);enter();log('SAVED OPERATION RESTORED')};$('pause').onclick=()=>{paused=!paused;syncMusic();$('pause').textContent=paused?'▶':'Ⅱ';refresh()};$('speed').onclick=()=>{finishResearch();speed=speed>=maxSpeed()?1:speed+1;$('speed').textContent=speed+'×'};$('quantity').onclick=()=>{quantity=quantity===1?5:quantity===5?0:1;$('quantity').textContent=quantity?'BUY ×'+quantity:'BUY MAX';refresh()};$('autoBuy').onclick=()=>{if(p.modules[1])g.auto=!g.auto;refresh()};$('autoSkills').onclick=()=>{if(p.modules[2])g.autoAbility=!g.autoAbility;refresh()};$('suspend').onclick=()=>{p.run=snapshot();running=false;syncMusic();save();show('home')};$('end').onclick=async()=>{if(await confirmAction('end'))end('MANUAL SHUTDOWN')};
 function end(reason='SYSTEM BREACHED'){if(!running)return;let dc=rewardDC(),rp=rewardRP();running=false;syncMusic();p.run=null;p.credits+=dc;p.rp+=rp;p.earned+=dc;p.best=Math.max(p.best,g.wave);p.runs++;p.kills+=g.kills;p.bosses+=g.bosses;p.seconds+=g.elapsed;p.activations+=g.activations;p.autoPurchases+=g.aiPurchases;lastResult={id:p.runs,wave:g.wave,kills:g.kills,dc,rp,tier:g.tier,reason};p.history.unshift(lastResult);p.history=p.history.slice(0,30);achievementCheck();save();show('home')}
 function battleView(canvas){
@@ -486,7 +486,6 @@ function drawDancer(x,y,c,pulse){
   ctx.restore();
 }
 function drawPulseMeter(right,bottom,c,pulse){
-  if(!spectrum||!p.settings.musicFx||!shouldPlayMusic()||bgm.paused)return;
   const now=audio.currentTime;
   if(now-meterTime>=1/30){
     pulseHistory.copyWithin(0,1);
@@ -567,9 +566,11 @@ for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visibl
   ctx.fillStyle='#7aab90';
   ctx.fillText('● NETWORK LIVE',left+8,top+14);
   ctx.fillStyle=c;
-  const meterRight=left+w-8,meterBottom=top+h-7;
-  drawDancer(meterRight-44,meterBottom-35,c,pulse);
-  drawPulseMeter(meterRight,meterBottom,c,pulse);
+  if(spectrum&&p.settings.musicFx&&shouldPlayMusic()&&!bgm.paused){
+    const meterRight=left+w-8,meterBottom=top+h-7;
+    drawDancer(meterRight-44,meterBottom-35,c,pulse);
+    drawPulseMeter(meterRight,meterBottom,c,pulse);
+  }
   ctx.fillText('CORE_0'+(g.tier+1),left+8,top+h-10,w-16);
   ctx.textAlign='right';
   ctx.fillStyle='#7aab90';
@@ -584,7 +585,7 @@ for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visibl
     ctx.fillStyle='#ff438f';
     ctx.fillRect(70,top+50,260*Math.max(0,boss.hp/boss.max),4);
   }
-  if(g.inter>0){ctx.fillStyle='#4dffa3';ctx.font='bold 13px monospace';ctx.fillText('WAVE CLEAR // '+Math.ceil(g.inter),X,top+56)}if(paused){ctx.fillStyle='#06110eda';ctx.fillRect(left,top,w,h);ctx.fillStyle='#4dffa3';ctx.font='bold 23px monospace';ctx.fillText('SYSTEM PAUSED',X,Y)}ctx.restore()}
+  if(g.inter>0){ctx.fillStyle='#4dffa3';ctx.font='bold 13px monospace';ctx.fillText('WAVE CLEAR // '+Math.ceil(g.inter),X,top+88)}if(paused){ctx.fillStyle='#06110eda';ctx.fillRect(left,top,w,h);ctx.fillStyle='#4dffa3';ctx.font='bold 23px monospace';ctx.fillText('SYSTEM PAUSED',X,Y)}ctx.restore()}
 function loop(t){let dt=Math.min(.05,(t-lastFrame)/1000||0);lastFrame=t;if(running&&!document.hidden){if(!paused&&!confirmation.open)for(let j=0;j<speed&&running;j++)update(dt);if(running)draw()}requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){accrue((Date.now()-hiddenAt)/1000);hiddenAt=0;finishResearch();save();if(mode!=='combat')show(mode)}});window.addEventListener('pagehide',()=>{if(!hiddenAt)save()});setInterval(()=>{if(document.hidden)return;dailyReset();let done=finishResearch();if(mode==='lab'){if(done)lab();else updateResearchProgress()}},1000);setInterval(()=>{if(!document.hidden)save()},5000);
 // Optional offline caching; unsupported contexts simply ignore registration.
