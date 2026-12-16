@@ -35,7 +35,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{min
   </form>
 </dialog>
 <main class="app">
-<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.8</div></div>
+<div class="row"><div class="brand">◈ FIREWALL_</div><div class="badge">V1.2.9</div></div>
 <div class="row muted"><span>IDLE CYBER DEFENSE</span><span id="saveStatus">LOCAL SAVE</span></div>
 <div id="toast" class="float hidden" role="status" aria-live="polite"></div>
 <nav id="nav" class="nav" aria-label="Navigation"></nav>
@@ -228,10 +228,26 @@ function drawTierShape(pen,i,c){
       pen.stroke();
     }
   }else{
-    const outline=new Path2D('M0 -46L42 -24V24L0 46L-42 24V-24Z');
+    // T07: android in profile, with a sensor at the temple.
+    pen.lineJoin='round';
+    pen.lineCap='round';
+    pen.lineWidth=3;
+    const outline=new Path2D('M-21 40V24C-21 15 -39 13 -39 -10C-39 -55 32 -57 37 -14L34 13L26 31H9L-8 20');
     pen.fill(outline);
     pen.stroke(outline);
-    pen.stroke(new Path2D('M0 -46V46M-42 -24L42 24M42 -24L-42 24'));
+    pen.shadowBlur*=.35;
+    pen.stroke(new Path2D('M36 -15H4L10 2L24 10H34M-11 7V29L-3 37V44M-11 -9V-18L-21 -28M-19 -1H-29L-32 -4'));
+    pen.beginPath();
+    pen.arc(-11,-1,8,0,2*Math.PI);
+    pen.stroke();
+    pen.fillStyle=c;
+    pen.fill(new Path2D('M10 -10H32L31 3L14 -3Z'));
+    for(const [x,y] of [[-11,-1],[-21,-28],[-21,40],[-3,44]]){
+      pen.beginPath();
+      pen.arc(x,y,3,0,2*Math.PI);
+      pen.fill();
+    }
+    return;
   }
   pen.fillStyle=c;
   pen.beginPath();
@@ -556,7 +572,7 @@ function draw(){
   circle(X,Y,g.range);
   ctx.restore();
   if(g.shield>0){ctx.strokeStyle='#00d9ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,38,-Math.PI/2,-Math.PI/2+Math.PI*2*g.shield/g.shieldMax);ctx.stroke()}ctx.save();ctx.translate(X,Y);
-  // Fit the larger orbital and hexagonal designs inside the combat shield.
+  // Fit the larger orbital and android designs inside the combat shield.
   drawTierIcon(ctx,g.tier,c,(g.tier>=5 ? .6 : 1)*(1+.1*pulse),g.emp);
   ctx.restore();if(g.active[0]>0){ctx.strokeStyle='#ffbf47';ctx.lineWidth=2;circle(X,Y,42+Math.sin(visual*12)*5)}if(g.effect){ctx.globalAlpha=g.effect.time;ctx.strokeStyle=abilities[g.effect.i][2];ctx.lineWidth=4;circle(X,Y,30+(1-g.effect.time)*(g.effect.i===2?220:65));ctx.globalAlpha=1}for(let i=0;i<p.modules[0];i++){let [x,y]=droneXY(i);ctx.save();ctx.translate(x,y);ctx.rotate(visual*2);ctx.strokeStyle='#00d9ff';ctx.fillStyle='#00d9ff55';poly(4,7);ctx.fill();ctx.stroke();ctx.restore()}
 for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.visible?1:.25;ctx.strokeStyle=g.active[3]>0?'#a8caff':e.color;ctx.fillStyle=e.color+'38';ctx.lineWidth=1.5;if(e.type===4){ctx.setLineDash([3,3]);circle(0,0,e.r);ctx.setLineDash([])}else{poly([3,4,4,4,6,6][e.type],e.r);ctx.fill();ctx.stroke()}ctx.fillStyle='#321e27';ctx.fillRect(-e.r,-e.r-6,2*e.r,2);ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r-6,2*e.r*Math.max(0,e.hp/e.max),2);ctx.restore()}for(let s of lasers){ctx.globalAlpha=Math.min(1,s.t/.13);ctx.strokeStyle=s.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.xx,s.yy);ctx.stroke()}ctx.globalAlpha=1;for(let a of particles){ctx.globalAlpha=Math.min(1,a.t*2);ctx.fillStyle=a.c;ctx.fillRect(a.x,a.y,2.5,2.5)}ctx.globalAlpha=1;ctx.textAlign='center';ctx.font=(10/zoom)+'px monospace';for(let a of floaters){ctx.globalAlpha=Math.min(1,a.t*3);ctx.fillStyle=a.c;ctx.fillText(a.text,a.x,a.y)}ctx.globalAlpha=1;ctx.restore();
@@ -628,7 +644,7 @@ opsModules:[['Adds an orbiting drone that automatically attacks nearby threats.'
 idleUpgrades:[['+10 percentage points of offline efficiency per level.','+10 pontos percentuais de eficiência offline por nível.'],['+2 hours of offline capacity per level.','+2 horas de capacidade offline por nível.'],['+20% offline RP output per level.','+20% de geração de RP offline por nível.']]};
 helpData.shopList[26]=['+15 starting Bytes.','+15 Bytes iniciais.'];helpData.shopList[28]=['+5% DC reward.','+5% de recompensa em DC.'];
 const helpDialog=document.createElement('dialog');helpDialog.id='itemHelp';helpDialog.innerHTML='<h2></h2><p></p><button type="button"></button>';document.body.append(helpDialog);helpDialog.querySelector('button').onclick=()=>helpDialog.close();helpDialog.addEventListener('click',e=>{if(e.target===helpDialog)helpDialog.close()});
-function addHelp(row,group,i){if(row.querySelector('.help-btn'))return;let b=document.createElement('button');b.type='button';b.className='help-btn';b.textContent='?';b.setAttribute('aria-label','Item information / Informações do item');b.onclick=e=>{e.stopPropagation();let pt=p.settings.language==='pt-BR',d=helpData[group]?.[i],title=row.querySelector('b')?.textContent||row.textContent,desc=d?.[pt?1:0]||'';if(group==='infraList'){let a=tiers[i];desc=pt?`Multiplicadores: dano ${a[4]}×, HP ${a[5]}×, velocidade de ataque ${a[6]}×, renda ${a[7]}×. Desbloqueio permanente; equipe para usar na próxima partida.`:`Multipliers: damage ${a[4]}×, HP ${a[5]}×, attack rate ${a[6]}×, income ${a[7]}×. Permanent unlock; equip for the next run.`;}else if(group==='slot'){title=pt?'Slot de pesquisa':'Research slot';desc=pt?'Permite executar mais uma pesquisa simultaneamente, até 3 slots.':'Allows one more simultaneous research, up to 3 slots.';}else{desc+='\n\n'+(group==='combatList'?(pt?'Temporário: apenas nesta partida.':'Temporary: current run only.'):(pt?'Desbloqueio ou melhoria permanente.':'Permanent unlock or upgrade.'));}helpDialog.querySelector('h2').textContent=title;helpDialog.querySelector('p').textContent=desc;helpDialog.querySelector('button').textContent=pt?'Fechar':'Close';if(!helpDialog.open)helpDialog.showModal();};let action=group==='slot'?row.querySelector('#slot'):row.querySelector('button[data-i]');if(action){let wrap=document.createElement('div');wrap.className='help-actions';action.before(wrap);wrap.append(b,action);if(group==='infraList')wrap.classList.add('help-wide');}else row.append(b);}
+function addHelp(row,group,i){if(row.querySelector('.help-btn'))return;let b=document.createElement('button');b.type='button';b.className='help-btn';b.textContent='?';b.setAttribute('aria-label','Item information / Informações do item');b.onclick=e=>{e.stopPropagation();let pt=p.settings.language==='pt-BR',d=helpData[group]?.[i],title=row.querySelector('b')?.textContent||row.textContent,desc=d?.[pt?1:0]||'';if(group==='infraList'){let a=tiers[i];desc=pt?`Multiplicadores: dano ${a[4]}×, HP ${a[5]}×, velocidade de ataque ${a[6]}×, renda ${a[7]}×. Desbloqueio permanente; equipe para usar na próxima partida.`:`Multipliers: damage ${a[4]}×, HP ${a[5]}×, attack rate ${a[6]}×, income ${a[7]}×. Permanent unlock; equip for the next run.`;}else if(group==='slot'){title=pt?'Slot de pesquisa':'Research slot';desc=pt?'Permite executar mais uma pesquisa simultaneamente, até 3 slots.':'Allows one more simultaneous research, up to 3 slots.';}helpDialog.querySelector('h2').textContent=title;helpDialog.querySelector('p').textContent=desc;helpDialog.querySelector('button').textContent=pt?'Fechar':'Close';if(!helpDialog.open)helpDialog.showModal();};let action=group==='slot'?row.querySelector('#slot'):row.querySelector('button[data-i]');if(action){let wrap=document.createElement('div');wrap.className='help-actions';action.before(wrap);wrap.append(b,action);if(group==='infraList')wrap.classList.add('help-wide');}else row.append(b);}
 function refreshHelp(){for(let group of ['shopList','researchList','infraList','opsSkills','opsModules','idleUpgrades','combatList']){if(group==='combatList'&&tab===3)continue;[...$(group).children].forEach((row,j)=>{let action=row.querySelector('[data-i]');if(action)addHelp(row,group,Number(action.dataset.i));});}let slot=$('slot');if(slot&&!slot.parentElement.querySelector('.help-btn')){let wrap=document.createElement('div');wrap.className='row';slot.before(wrap);wrap.append(slot);slot.style.flex='1';addHelp(wrap,'slot',0);}}
 let helpQueued=false;new MutationObserver(()=>{if(!helpQueued){helpQueued=true;requestAnimationFrame(()=>{helpQueued=false;refreshHelp()})}}).observe(document.querySelector('.app'),{childList:true,subtree:true});
 finishResearch();save();show('home');localize();langButtons();refreshHelp();requestAnimationFrame(loop);

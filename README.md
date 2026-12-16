@@ -1,4 +1,4 @@
-# FIREWALL — Idle Cyber Defense (V1.2.8)
+# FIREWALL — Idle Cyber Defense (V1.2.9)
 
 An offline-first, single-page HTML5 idle defense game for mobile and desktop. No server, accounts, paid services, or remote assets required.
 
@@ -63,8 +63,8 @@ or `STUDIO_WINDOWS` (executables) using WSL paths such as
 
 ## Build and publish on itch.io
 
-Run `python3 scripts/package.py v1.2.8` with Python 3 and Node.js installed.
-The resulting `firewall-v1.2.8-itchio.zip` includes the game files and assets,
+Run `python3 scripts/package.py v1.2.9` with Python 3 and Node.js installed.
+The resulting `firewall-v1.2.9-itchio.zip` includes the game files and assets,
 with `index.html` at the root. Omitting the tag uses the version in the HTML.
 The script checks JavaScript syntax and sets the badge and a content-based
 service worker cache key inside the ZIP. Source files stay unchanged.
@@ -95,8 +95,8 @@ service worker cache key inside the ZIP. Source files stay unchanged.
 For example, after merging the workflow and game changes, tag the intended commit:
 
 ```bash
-git tag v1.2.8
-git push origin v1.2.8
+git tag v1.2.9
+git push origin v1.2.9
 ```
 
 ## Publish with GitHub Pages
@@ -114,7 +114,7 @@ Create a public repository (for example `firewall-idle-defense`) and upload all 
 
 ## Roadmap
 
-Planned work after V1.2.8, in priority order:
+Planned work after V1.2.9, in priority order:
 
 - [ ] Playtest early and late waves to tune enemy difficulty, rewards, and upgrade costs.
 - [ ] Verify all 14 Workshop upgrades take effect in the next battle without changing temporary prices.
@@ -157,6 +157,11 @@ Shared workshop upgrades in Attack, Security and System. Legacy bonuses retained
 ## V1.2.2
 - Enemies now enter from outside the visible battlefield and move toward the CPU. Spawn positions account for screen size and camera zoom.
 - The game now supports Android through Capacitor. A manual GitHub Actions workflow builds a debug APK.
+
+## V1.2.9
+
+- Removed generic temporary and permanent upgrade notes from item help dialogs in both languages.
+- Redesigned the T07 icon as an android in profile with a sensor at the temple.
 
 ## V1.2.8
 
