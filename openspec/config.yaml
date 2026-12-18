@@ -1,32 +1,121 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  Firewall Idle Defense é um jogo incremental de defesa cibernética,
+  com combate automático, progressão permanente e geração de recursos offline.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Escreva os artefatos do OpenSpec em português brasileiro.
+  Preserve os identificadores técnicos, nomes internos e marcadores do OpenSpec.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Arquitetura e operação
+  - Preserve a arquitetura existente. Ao propor mudanças de stack, explique
+    a necessidade, o impacto e o caminho de migração.
+  - Mantenha o jogo independente de servidores, contas, serviços externos
+    e conexão permanente com a internet.
+  - Preserve a compatibilidade entre navegador, PWA, itch.io e Android.
+  - Evite dependências adicionais sem benefício técnico justificado.
+  - Considere desempenho, consumo de memória e bateria em dispositivos móveis.
+
+  Experiência do jogador
+  - Preserve a identidade visual cyberpunk, a temática de segurança
+    cibernética e a consistência dos componentes da interface.
+  - Considere telas pequenas, controles por toque e uso em desktop.
+  - Mantenha os textos da interface disponíveis em inglês e português
+    brasileiro, incluindo mensagens, descrições e ajuda contextual.
+  - Preserve as preferências de áudio, efeitos visuais e acessibilidade
+    existentes.
+
+  Mecânicas e balanceamento
+  - Diferencie melhorias temporárias de combate e progressão permanente.
+  - Preserve a finalidade de cada recurso da economia do jogo.
+  - Avalie o impacto das mudanças na progressão inicial, intermediária
+    e avançada.
+  - Evite crescimento descontrolado de recursos, atributos ou recompensas.
+  - Considere as interações entre melhorias, pesquisas, habilidades,
+    infraestrutura e automação.
+  - Diferencie tempo real e tempo de simulação, especialmente em pesquisas,
+    recompensas offline e aceleração de combate.
+
+  Persistência e compatibilidade
+  - Preserve o progresso dos jogadores e a compatibilidade com saves antigos.
+  - Ao alterar a estrutura dos saves, planeje a migração, os valores
+    padrão e o tratamento de dados ausentes ou inválidos.
+  - Evite perda de progresso, duplicação de recompensas e inconsistências
+    ao salvar, importar, suspender ou retomar partidas.
+
+rules:
+  proposal:
+    - Explique o problema ou oportunidade e o benefício para o jogador.
+    - Descreva a solução proposta e o resultado esperado.
+    - Identifique as funcionalidades afetadas e o que fica fora do escopo.
+    - Informe se a mudança afeta o balanceamento, a economia ou os saves.
+    - Reutilize as capacidades existentes quando aplicável e crie novas
+      capacidades apenas quando representarem responsabilidades distintas.
+
+  design:
+    - Respeite a arquitetura existente e justifique eventuais desvios.
+    - Descreva as interações com as mecânicas existentes.
+    - Documente fórmulas, custos, multiplicadores, limites e critérios de
+      desbloqueio quando aplicáveis.
+    - Avalie os impactos na progressão, economia e dificuldade do jogo.
+    - Avalie a compatibilidade com saves existentes e descreva eventuais
+      migrações.
+    - Considere desempenho, memória, responsividade e funcionamento offline.
+    - Descreva os riscos técnicos relevantes e suas mitigações.
+    - Apresente exemplos numéricos quando houver mudanças de balanceamento.
+
+  specs:
+    - Escreva requisitos e cenários em português, preservando os marcadores
+      e termos normativos do OpenSpec.
+    - Descreva comportamentos observáveis e verificáveis.
+    - Cubra cenários de sucesso, falha e condições de limite.
+    - Inclua cenários de recursos insuficientes, requisitos de desbloqueio
+      e níveis máximos quando aplicáveis.
+    - Inclua cenários de persistência, retomada e compatibilidade com saves
+      quando aplicáveis.
+    - Especifique valores, fórmulas e arredondamentos quando fizerem parte
+      do comportamento esperado.
+    - Evite duplicar requisitos já definidos em outras capacidades.
+
+  tasks:
+    - Divida a implementação em tarefas pequenas e verificáveis,
+      ordenadas por dependência.
+    - Separe alterações de lógica, interface, persistência e tradução
+      quando aplicável.
+    - Inclua a migração e a validação de saves quando houver mudanças
+      na estrutura dos dados.
+    - Inclua testes automatizados para regras de negócio sempre que viável.
+    - Inclua verificações manuais de jogabilidade e interface quando necessário.
+    - Inclua verificações de regressão das mecânicas afetadas.
+    - Atualize a documentação afetada.
+
+operations:
+  apply:
+    guidance:
+      - Implemente uma tarefa por vez e marque-a como concluída após
+        verificar o resultado.
+      - Edite os arquivos-fonte do projeto e evite alterações diretas
+        no diretório gerado www/.
+      - Preserve o funcionamento das mecânicas fora do escopo da mudança.
+      - Verifique erros de JavaScript e comportamentos inesperados no navegador.
+      - Valide a interface em dispositivos móveis e desktop quando aplicável.
+      - Verifique as traduções em inglês e português brasileiro.
+      - Execute npm run build quando a mudança afetar os arquivos
+        distribuídos no aplicativo Android.
+      - Execute openspec validate --all --strict.
+      - Informe quais verificações foram executadas e quais ficaram pendentes.
+      - Não altere a versão do jogo sem solicitação explícita do usuário.
+      - Não crie commits, tags, releases ou deploys sem solicitação
+        explícita do usuário.
+
+  archive:
+    guidance:
+      - Confira se todas as tarefas foram concluídas e se as especificações
+        vigentes refletem as mudanças implementadas.
+      - Execute openspec validate --all --strict.
+      - Resuma as alterações, os resultados das verificações e as
+        limitações conhecidas.
+      - Destaque mudanças de balanceamento e impactos em saves existentes.
+      - Informe eventuais necessidades de atualização de versão e distribuição.
+      - Sugira uma mensagem de commit seguindo Conventional Commits,
+        um título e uma descrição de pull request em inglês.
