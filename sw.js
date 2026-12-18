@@ -1,4 +1,4 @@
-const CACHE='firewall-v1.2.9';
+const CACHE='firewall-v1.2.10';
 const FILES=['./','./index.html','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const gamePage=new URL('./index.html',self.registration.scope).href;
 

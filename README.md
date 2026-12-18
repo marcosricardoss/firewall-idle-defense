@@ -1,4 +1,4 @@
-# FIREWALL — Idle Cyber Defense (V1.2.9)
+# FIREWALL — Idle Cyber Defense (V1.2.10)
 
 An offline-first, single-page HTML5 idle defense game for mobile and desktop. No server, accounts, paid services, or remote assets required.
 
@@ -63,8 +63,8 @@ or `STUDIO_WINDOWS` (executables) using WSL paths such as
 
 ## Build and publish on itch.io
 
-Run `python3 scripts/package.py v1.2.9` with Python 3 and Node.js installed.
-The resulting `firewall-v1.2.9-itchio.zip` includes the game files and assets,
+Run `python3 scripts/package.py v1.2.10` with Python 3 and Node.js installed.
+The resulting `firewall-v1.2.10-itchio.zip` includes the game files and assets,
 with `index.html` at the root. Omitting the tag uses the version in the HTML.
 The script checks JavaScript syntax and sets the badge and a content-based
 service worker cache key inside the ZIP. Source files stay unchanged.
@@ -95,8 +95,8 @@ service worker cache key inside the ZIP. Source files stay unchanged.
 For example, after merging the workflow and game changes, tag the intended commit:
 
 ```bash
-git tag v1.2.9
-git push origin v1.2.9
+git tag v1.2.10
+git push origin v1.2.10
 ```
 
 ## Publish with GitHub Pages
@@ -107,6 +107,8 @@ Create a public repository (for example `firewall-idle-defense`) and upload all 
 
 - Automatic attacks, waves, enemies, bosses, drones and activated skills
 - Temporary upgrades bought with Bytes during each run
+- Defense Drones and automatic skill activation (AI Controller) remain available through normal progression.
+- Tester mode unlocks two independent debug toggles in combat. Enable Auto Upgrade in Protocols / AI during combat to reveal Purchase strategy. Changes apply on the next automatic purchase cycle and persist across runs. Skill activation is independent. Speeds allows 1× through 5× without research. Both start off each run and require no purchase. Tester access stays local when saves are transferred.
 - Permanent DC workshop, RP research, seven infrastructure tiers
 - Offline resource generation based on wall-clock elapsed time
 - Save & Exit, export/import save, daily missions, achievements
@@ -114,7 +116,7 @@ Create a public repository (for example `firewall-idle-defense`) and upload all 
 
 ## Roadmap
 
-Planned work after V1.2.9, in priority order:
+Planned work after V1.2.10, in priority order:
 
 - [ ] Playtest early and late waves to tune enemy difficulty, rewards, and upgrade costs.
 - [ ] Verify all 14 Workshop upgrades take effect in the next battle without changing temporary prices.
@@ -157,6 +159,13 @@ Shared workshop upgrades in Attack, Security and System. Legacy bonuses retained
 ## V1.2.2
 - Enemies now enter from outside the visible battlefield and move toward the CPU. Spawn positions account for screen size and camera zoom.
 - The game now supports Android through Capacitor. A manual GitHub Actions workflow builds a debug APK.
+
+## V1.2.10
+
+- Testers can toggle Auto Upgrade and combat speeds up to 5× independently without buying a module or completing research.
+- The purchase strategy selector now appears in Protocols / AI while Auto Upgrade is on. Skill automation works independently.
+- Autonomous Network now requires only Defense Drones and AI Controller.
+- Imported saves retain compatible suspended runs. Tester access stays local to each installation.
 
 ## V1.2.9
 
